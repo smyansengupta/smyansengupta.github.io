@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, IBM_Plex_Mono } from "next/font/google";
+import { Fraunces, IBM_Plex_Mono, Inter_Tight } from "next/font/google";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -15,6 +15,12 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500", "600"],
 });
 
+const interTight = Inter_Tight({
+  variable: "--font-inter-tight",
+  subsets: ["latin"],
+  weight: ["400", "500", "800"],
+});
+
 export const metadata: Metadata = {
   title: "Smyan Sengupta",
   description: "Smyan Sengupta - Computer Science student at Northeastern University",
@@ -27,7 +33,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${fraunces.variable} ${plexMono.variable} antialiased`}>
+      <body className={`${fraunces.variable} ${plexMono.variable} ${interTight.variable} antialiased`}>
         {children}
       </body>
     </html>

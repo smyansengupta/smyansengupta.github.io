@@ -98,3 +98,21 @@ export function fallProgress(uFall: number, seed: number): number {
   const v = (uFall - seed * FALL_STAGGER) / FALL_SPAN;
   return Math.min(1, Math.max(0, v));
 }
+
+/** Exactly n points: random subsample when over, repeat existing points when under. */
+export function fitToCount(
+  pts: [number, number][],
+  n: number,
+  rand: () => number,
+): [number, number][] {
+  if (pts.length === 0) return [];
+  const out = capPoints(pts, n, rand);
+  const base = out.length;
+  for (let i = 0; out.length < n; i++) out.push(out[i % base]);
+  return out;
+}
+
+/** Name font size in px for a w x h viewport (J's sizing). */
+export function nameFontPx(w: number, h: number): number {
+  return Math.min(Math.min(w - 80, 1200) / 4.4, h / 3.2);
+}

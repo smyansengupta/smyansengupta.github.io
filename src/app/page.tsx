@@ -6,6 +6,7 @@ import BackToTopButton from "@/components/BackToTopButton";
 import ScrollDownButton from "@/components/ScrollDownButton";
 import ContactForm from "@/components/ContactForm";
 import MobileNavigation from "@/components/MobileNavigation";
+import FieldBackground from "@/components/field/FieldCanvasLazy";
 import SectionHeading from "@/components/SectionHeading";
 import PosteriorFigure from "@/components/PosteriorFigure";
 import { projects } from "@/data/projects";
@@ -18,6 +19,7 @@ export default function Home() {
 
   return (
     <div className="page">
+      <FieldBackground />
       <MobileNavigation />
 
       <main className="wrap">

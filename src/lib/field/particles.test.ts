@@ -4,7 +4,9 @@ import {
   cloudPoints,
   fallProgress,
   groundPoints,
+  fitToCount,
   mulberry32,
+  nameFontPx,
 } from "./particles";
 
 describe("capPoints", () => {
@@ -64,5 +66,30 @@ describe("mulberry32", () => {
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThan(1);
     }
+  });
+});
+
+describe("fitToCount", () => {
+  const mk = (n: number): [number, number][] =>
+    Array.from({ length: n }, (_, i) => [i, -i]);
+  it("caps to exactly n when over", () => {
+    expect(fitToCount(mk(500), 100, mulberry32(2))).toHaveLength(100);
+  });
+  it("pads by repeating existing points when under", () => {
+    const out = fitToCount(mk(3), 8, mulberry32(2));
+    expect(out).toHaveLength(8);
+    expect(out.slice(0, 3)).toEqual(mk(3));
+    for (const p of out) expect(p[1]).toBe(-p[0]);
+  });
+  it("returns [] for empty input", () => {
+    expect(fitToCount([], 5, mulberry32(2))).toEqual([]);
+  });
+});
+
+describe("nameFontPx", () => {
+  it("matches J's sizing", () => {
+    expect(nameFontPx(1440, 900)).toBeCloseTo(1200 / 4.4);
+    expect(nameFontPx(375, 812)).toBeCloseTo(295 / 4.4);
+    expect(nameFontPx(1440, 400)).toBeCloseTo(400 / 3.2);
   });
 });
