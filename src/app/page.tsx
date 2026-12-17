@@ -6,6 +6,7 @@ import BackToTopButton from "@/components/BackToTopButton";
 import BasedIn from "@/components/BasedIn";
 import ContactForm from "@/components/ContactForm";
 import MobileNavigation from "@/components/MobileNavigation";
+import SMark from "@/components/SMark";
 import SectionHeading from "@/components/SectionHeading";
 import FieldBackground from "@/components/field/FieldCanvasLazy";
 import FieldScroll from "@/components/field/FieldScroll";
@@ -126,7 +127,10 @@ export default function Home() {
 
       <footer className="footer">
         <div className="wrap footer-inner">
-          <p className="footer-name">Smyan Sengupta</p>
+          <p className="footer-name">
+            <SMark className="brand-mark" />
+            Smyan Sengupta
+          </p>
           <nav className="footer-links" aria-label="Elsewhere">
             <a href={RESUME_URL} target="_blank" rel="noopener noreferrer">
               Resume <Arrow />

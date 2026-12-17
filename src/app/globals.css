@@ -1556,6 +1556,9 @@ body {
   }
 
   .footer-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
     font-weight: 800;
     letter-spacing: -0.02em;
   }
