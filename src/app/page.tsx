@@ -1,6 +1,5 @@
 import Image from "next/image";
 import ExperienceItem from "@/components/ExperienceItem";
-import ProjectItem from "@/components/ProjectItem";
 import ToolsSection from "@/components/ToolsSection";
 import BackToTopButton from "@/components/BackToTopButton";
 import ScrollDownButton from "@/components/ScrollDownButton";
@@ -8,9 +7,9 @@ import ContactForm from "@/components/ContactForm";
 import MobileNavigation from "@/components/MobileNavigation";
 import FieldBackground from "@/components/field/FieldCanvasLazy";
 import FieldScroll from "@/components/field/FieldScroll";
+import ProjectExplorer from "@/components/field/ProjectExplorer";
 import SectionHeading from "@/components/SectionHeading";
 import PosteriorFigure from "@/components/PosteriorFigure";
-import { projects } from "@/data/projects";
 import { experience } from "@/data/experience";
 
 const delay = (seconds: number) => ({ "--d": `${seconds}s` }) as React.CSSProperties;
@@ -136,19 +135,7 @@ export default function Home() {
           </section>
         </section>
 
-        <section id="projects" className="section">
-          <SectionHeading
-            number="02"
-            title="Selected"
-            emphasis="work"
-            aside={`${String(projects.length).padStart(2, "0")} entries`}
-          />
-          <div className="entries">
-            {projects.map((project, index) => (
-              <ProjectItem key={project.title} index={index + 1} {...project} />
-            ))}
-          </div>
-        </section>
+        <ProjectExplorer />
 
         <section id="experience" className="section">
           <SectionHeading number="03" title="Experience" emphasis="so far" />

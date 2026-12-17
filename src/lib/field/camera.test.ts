@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as THREE from "three";
-import { FOV, HERO_CAM, camPosition, heroUnproject } from "./camera";
+import { FOV, HERO_CAM, OVERVIEW_CAM, camPosition, focusCam, heroUnproject } from "./camera";
 
 describe("camPosition", () => {
   it("hero framing is level, r in front of the target on +z", () => {
@@ -41,5 +41,22 @@ describe("heroUnproject", () => {
       expect((v.x * 0.5 + 0.5) * W).toBeCloseTo(px, 3);
       expect((-v.y * 0.5 + 0.5) * H).toBeCloseTo(py, 3);
     }
+  });
+});
+
+describe("focusCam", () => {
+  it("frames the peak and keeps the current azimuth", () => {
+    const c = focusCam({ x: 2, z: -3, a: 2, g: 1 }, { ...OVERVIEW_CAM, th: 1.3 });
+    expect(c.th).toBe(1.3);
+    expect(c.ph).toBe(0.79);
+    expect(c.r).toBe(8.5);
+    expect(c.tx).toBeCloseTo(1.6);
+    expect(c.ty).toBeCloseTo(0.6);
+    expect(c.tz).toBeCloseTo(-2.4);
+  });
+  it("does not mutate the current state", () => {
+    const cur = { ...OVERVIEW_CAM };
+    focusCam({ x: 1, z: 1, a: 1, g: 1 }, cur);
+    expect(cur).toEqual(OVERVIEW_CAM);
   });
 });

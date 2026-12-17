@@ -1,0 +1,237 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
+import { projects } from "@/data/projects";
+import { OVERVIEW_CAM, focusCam } from "@/lib/field/camera";
+import SectionHeading from "@/components/SectionHeading";
+import ProjectCard from "./ProjectCard";
+import { getFieldHandle, useFieldHandle } from "./fieldStore";
+
+const N = projects.length;
+const FORM_FIELD = "input,textarea,select,[contenteditable]:not([contenteditable=false])";
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * #projects (Task 6): a 100dvh window onto the landed terrain. Each project's peak gets a pin;
+ * a pin, a pill or ←/→ focuses the camera on it and opens its card; Esc / Close returns to the overview.
+ * This component is the single owner of the canvas's orbit flag (on iff #projects is >= 50% in view).
+ */
+export default function ProjectExplorer() {
+  const handle = useFieldHandle();
+  const [sel, setSel] = useState(-1);
+  const [inView, setInView] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const pinRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const selRef = useRef(-1);
+  const inViewRef = useRef(false);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  // Only our own camera tween: gsap.killTweensOf(cam) would also kill the fall timeline's cam tween.
+  const camTween = useRef<gsap.core.Tween | null>(null);
+
+  const focus = useCallback((i: number, trigger?: HTMLElement | null) => {
+    if (selRef.current < 0) {
+      const active = document.activeElement;
+      triggerRef.current = trigger ?? (active instanceof HTMLElement ? active : null);
+    }
+    selRef.current = i;
+    setSel(i);
+    const h = getFieldHandle();
+    if (!h) return;
+    h.uniforms.uSel.value = i;
+    const target = focusCam(projects[i].peak, h.cam); // th unchanged
+    camTween.current?.kill();
+    camTween.current = null;
+    if (reducedMotion()) Object.assign(h.cam, target);
+    else camTween.current = gsap.to(h.cam, { ...target, duration: 1.1, ease: "expo.out" });
+  }, []);
+
+  const overview = useCallback(
+    ({ instant = false, restoreFocus = false }: { instant?: boolean; restoreFocus?: boolean } = {}) => {
+      const wasOpen = selRef.current >= 0;
+      selRef.current = -1;
+      setSel(-1);
+      const h = getFieldHandle();
+      if (h) {
+        h.uniforms.uSel.value = -1;
+        camTween.current?.kill();
+        camTween.current = null;
+        if (instant || reducedMotion()) Object.assign(h.cam, OVERVIEW_CAM);
+        else if (wasOpen) camTween.current = gsap.to(h.cam, { ...OVERVIEW_CAM, duration: 1.1, ease: "expo.out" });
+      }
+      if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
+      triggerRef.current = null;
+    },
+    [],
+  );
+
+  const step = useCallback(
+    (d: 1 | -1) => {
+      const s = selRef.current;
+      focus(s < 0 ? (d > 0 ? 0 : N - 1) : (s + d + N) % N);
+    },
+    [focus],
+  );
+
+  // Focus moves to the card title whenever a project opens or changes.
+  useEffect(() => {
+    if (sel >= 0) titleRef.current?.focus({ preventScroll: true });
+  }, [sel]);
+
+  // In-view tracking: >= 50% of #projects visible. Leaving resets the selection so the
+  // fall scrub (above) and the dim (below) resume from consistent camera values.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        const now = entry.intersectionRatio >= 0.5;
+        if (now === inViewRef.current) return;
+        inViewRef.current = now;
+        setInView(now);
+        if (now) return;
+        if (entry.boundingClientRect.top > 0) overview({ instant: true }); // back up into #fall
+        else overview(); // on down into #experience
+      },
+      { threshold: [0, 0.5, 1] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [overview]);
+
+  // Orbit ownership.
+  useEffect(() => {
+    handle?.setOrbitEnabled(inView);
+  }, [handle, inView]);
+  useEffect(() => {
+    if (!handle) return;
+    return () => {
+      if (getFieldHandle() === handle) handle.setOrbitEnabled(false);
+      camTween.current?.kill();
+      camTween.current = null;
+    };
+  }, [handle]);
+
+  // Pins follow the projected peaks: one rAF loop, only while #projects is in view.
+  useEffect(() => {
+    if (!handle || !inView) return;
+    let raf = 0;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      for (let i = 0; i < N; i++) {
+        const pin = pinRefs.current[i];
+        if (!pin) continue;
+        const s = handle.peakScreen(i);
+        pin.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0)`;
+        pin.style.visibility = s.visible ? "" : "hidden";
+      }
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [handle, inView]);
+
+  // ←/→/Esc, only while #projects is in view and not typing in a field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!inViewRef.current || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target instanceof Element && e.target.closest(FORM_FIELD)) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        step(e.key === "ArrowRight" ? 1 : -1);
+      } else if (e.key === "Escape" && selRef.current >= 0) {
+        overview({ restoreFocus: true });
+      }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [step, overview]);
+
+  const current = sel >= 0 ? projects[sel] : null;
+
+  return (
+    <section id="projects" ref={sectionRef} className="section explorer" aria-labelledby="projects-heading">
+      <SectionHeading
+        id="projects-heading"
+        number="02"
+        title="Selected"
+        emphasis="work"
+        aside={`${String(N).padStart(2, "0")} entries`}
+      />
+      <p className="explorer-hint" aria-hidden="true">
+        Pick a peak{" "}
+        <span className="explorer-hint-fine">· drag to orbit · ← → to step · Esc for overview</span>
+      </p>
+
+      <nav className="explorer-pills" aria-label="Projects">
+        {projects.map((p, i) => (
+          <button
+            key={p.title}
+            type="button"
+            aria-pressed={sel === i}
+            className={sel === i ? "on" : undefined}
+            onClick={(e) => focus(i, e.currentTarget)}
+          >
+            {p.title}
+          </button>
+        ))}
+      </nav>
+
+      <div className={`explorer-pins${inView && handle ? " on" : ""}`}>
+        {projects.map((p, i) => (
+          <button
+            key={p.title}
+            ref={(el) => {
+              pinRefs.current[i] = el;
+            }}
+            type="button"
+            className={`explorer-pin${sel === i ? " on" : ""}`}
+            aria-label={`Open ${p.title}`}
+            onClick={(e) => focus(i, e.currentTarget)}
+          >
+            <i aria-hidden="true" />
+            <span aria-hidden="true">{p.title}</span>
+          </button>
+        ))}
+      </div>
+
+      {current && (
+        <ProjectCard
+          key={sel}
+          project={current}
+          index={sel}
+          total={N}
+          titleRef={titleRef}
+          onPrev={() => step(-1)}
+          onNext={() => step(1)}
+          onClose={() => overview({ restoreFocus: true })}
+        />
+      )}
+
+      <ul className="sr-only" aria-label="All projects">
+        {projects.map((p) => (
+          <li key={p.title}>
+            <h3>{p.title}</h3>
+            {p.dates && <p>{p.dates}</p>}
+            {p.achievement && <p>{p.achievement}</p>}
+            <p>{p.description}</p>
+            <p>Technologies: {p.technologies.join(", ")}</p>
+            <ul>
+              {p.links.map((l) => (
+                <li key={l.label}>
+                  {l.url.startsWith("#") ? (
+                    <a href={l.url}>{l.label}</a>
+                  ) : (
+                    <a href={l.url} target="_blank" rel="noopener noreferrer">
+                      {l.label}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

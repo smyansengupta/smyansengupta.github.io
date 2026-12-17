@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { HERO_CAM, OVERVIEW_CAM } from "@/lib/field/camera";
 import { addFallTweens } from "@/lib/field/fall";
-import { getFieldHandle, useFieldHandle } from "./fieldStore";
+import { useFieldHandle } from "./fieldStore";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -30,7 +30,7 @@ function jumpToHashOnce() {
 
 /**
  * Scroll choreography for the field scene (Task 5): the hero name falls onto the
- * terrain across #fall, then #experience dims the field and hands the pointer back.
+ * terrain across #fall, then #experience dims the field. Orbit is owned by ProjectExplorer.
  * Every uniform/camera value is a pure function of scroll position (scrubbed tweens).
  */
 export default function FieldScroll() {
@@ -49,13 +49,6 @@ export default function FieldScroll() {
       // start at the right progress instead of scrubbing there. Chrome's own fragment
       // scroll can be cancelled by ScrollTrigger's refresh, so do it explicitly, once per load.
       jumpToHashOnce();
-
-      let orbitOn: boolean | null = null;
-      const setOrbit = (on: boolean) => {
-        if (on === orbitOn) return;
-        orbitOn = on;
-        handle.setOrbitEnabled(on);
-      };
 
       const scrubbed: ScrollTrigger[] = [];
       const mm = gsap.matchMedia();
@@ -79,10 +72,7 @@ export default function FieldScroll() {
               trigger: exp,
               start: "top center",
               end: "max",
-              onToggle: (self) => {
-                gsap.set(u.uDim, { value: self.isActive ? DIM : 0 });
-                setOrbit(!self.isActive);
-              },
+              onToggle: (self) => gsap.set(u.uDim, { value: self.isActive ? DIM : 0 }),
             });
             return;
           }
@@ -111,8 +101,6 @@ export default function FieldScroll() {
                 start: "top bottom",
                 end: "top center",
                 scrub: 0.6,
-                onUpdate: (self) => setOrbit(self.progress <= 0.5),
-                onRefresh: (self) => setOrbit(self.progress <= 0.5),
               },
             },
           );
@@ -125,10 +113,7 @@ export default function FieldScroll() {
       ScrollTrigger.refresh();
       for (const st of scrubbed) st.getTween()?.progress(1);
 
-      return () => {
-        mm.revert();
-        if (getFieldHandle() === handle) handle.setOrbitEnabled(true);
-      };
+      return () => mm.revert();
     },
     { dependencies: [handle], revertOnUpdate: true },
   );
