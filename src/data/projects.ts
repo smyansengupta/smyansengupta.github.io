@@ -18,6 +18,7 @@ export const projects: Project[] = [
     description: "Built a multi-tenant workspace app for student clubs (tasks, polls/RSVPs, collaborative notes, budget, org chart) spanning 76 data models and 71 migrations; deployed on Supabase and Vercel. Designed tenant isolation in Postgres with three row-level-security-scoped roles, backed by RLS integration tests in CI, and added real-time collaborative editing, Auth.js sign-in with Google OAuth, and Calendar Sync.",
     technologies: ["Next.js", "TypeScript", "Postgres", "Yjs", "Playwright", "Supabase"],
     links: [
+      { label: "Website", url: "https://www.bananasplit.fyi/" },
       { label: "Code available upon request", url: "#contact" }
     ],
     dates: "Aug 2026 – now",
