@@ -1,13 +1,9 @@
+import * as THREE from "three";
 import { MAX_PEAKS, TERRAIN_GLSL } from "./terrain";
 import { FALL_SPAN, FALL_STAGGER } from "./particles";
 
 /** GLSL float literal. */
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-
-export const PAPER = "#eceef4";
-export const INK = "#141a3a";
-export const COBALT = "#2447ff";
-export const CORAL = "#ff5236";
 
 /**
  * Repel radius (CSS px) and push factor (fraction of the gap to the rim, eased by
@@ -86,13 +82,14 @@ void main() {
 
 export const POINTS_FRAG = /* glsl */ `
 uniform float uDim;
+uniform float uPointAlpha;
 varying vec3 vCol;
 void main() {
   // Round, soft-edged points: discard outside the inscribed circle, fade the rim.
   float d = length(gl_PointCoord - 0.5);
   if (d > 0.5) discard;
   float a = 1.0 - smoothstep(0.28, 0.5, d);
-  gl_FragColor = vec4(vCol, (1.0 - uDim) * a);
+  gl_FragColor = vec4(vCol, uPointAlpha * (1.0 - uDim) * a);
   #include <colorspace_fragment>
 }
 `;
@@ -118,6 +115,7 @@ uniform vec4 uPeaks[${MAX_PEAKS}];
 uniform vec3 uPaper;
 uniform vec3 uInk;
 uniform vec3 uCoral;
+uniform vec3 uRise;
 uniform float uSel;
 uniform float uLand;
 uniform float uDim;
@@ -127,6 +125,23 @@ varying vec2 vP;
 float lines(float v) {
   float w = fwidth(v);
   return 1.0 - clamp(abs(fract(v - 0.5) - 0.5) / (w * 1.1), 0.0, 1.0);
+}
+
+// These mixes run in linear light, where a light line on dark paper reads far heavier than
+// the same weight of dark line on light paper. When ink is the lighter color (dark theme,
+// whose paper and ink are light's swapped), return the weight whose gamma-encoded result
+// mirrors what light draws at weight t. Identity in light. Approximations: channel-mean
+// luminance, a 2.2 gamma instead of the piecewise sRGB curve, and a dark palette that is a
+// near-swap of light (dark paper #0e1330 stands in for light ink #141a3a). Mirrored in TS
+// by inkW() below; keep the two in lockstep.
+float inkW(float t) {
+  float a = dot(uInk, vec3(1.0)) / 3.0;
+  float b = dot(uPaper, vec3(1.0)) / 3.0;
+  if (a <= b) return t;
+  float g = 1.0 / 2.2;
+  float lightOut = pow(mix(a, b, clamp(t, 0.0, 1.0)), g);
+  float mirrored = pow(a, g) + pow(b, g) - lightOut;
+  return clamp((pow(max(mirrored, 0.0), 2.2) - b) / (a - b), 0.0, 1.0);
 }
 
 void main() {
@@ -141,12 +156,41 @@ void main() {
       sel = 1.0 - smoothstep(pk.w * 1.1, pk.w * 2.2, length(vP - pk.xy));
     }
   }
-  vec3 base = mix(uPaper, mix(uPaper, vec3(0.86, 0.88, 0.97), 0.9), smoothstep(0.0, 2.6, vH));
+  vec3 base = mix(uPaper, mix(uPaper, uRise, 0.9), smoothstep(0.0, 2.6, vH));
   vec3 col = base;
-  col = mix(col, mix(uInk, uCoral, sel), minor * mix(0.28, 0.6, sel));
-  col = mix(col, mix(uInk, uCoral, sel), major * 0.85);
-  col = mix(uPaper, col, fade * uLand * (1.0 - uDim));
+  // Uniform-derived, so every fragment takes the same branch.
+  if (dot(uInk, vec3(1.0)) <= dot(uPaper, vec3(1.0))) {
+    // Light: dark ink on light paper.
+    col = mix(col, mix(uInk, uCoral, sel), minor * mix(0.28, 0.6, sel));
+    col = mix(col, mix(uInk, uCoral, sel), major * 0.85);
+    col = mix(uPaper, col, fade * uLand * (1.0 - uDim));
+  } else {
+    // Dark: what reaches the screen is weight x reveal, so mirror that product once.
+    // The coral peak keeps its linear weights so the selection still pops.
+    float r = fade * uLand * (1.0 - uDim);
+    float wMinor = minor * mix(0.28, 0.6, sel) * r;
+    float wMajor = major * 0.85 * r;
+    col = mix(uPaper, base, r);
+    col = mix(col, mix(uInk, uCoral, sel), mix(inkW(wMinor), wMinor, sel));
+    col = mix(col, mix(uInk, uCoral, sel), mix(inkW(wMajor), wMajor, sel));
+  }
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }
 `;
+
+const channelMean = (hex: string): number => {
+  const c = new THREE.Color(hex); // ColorManagement converts sRGB hex to linear, as the uniforms are
+  return (c.r + c.g + c.b) / 3;
+};
+
+/** TS port of TERRAIN_FRAG's inkW for tests; same formula and constants as the GLSL. */
+export function inkW(t: number, ink: string, paper: string): number {
+  const a = channelMean(ink);
+  const b = channelMean(paper);
+  if (a <= b) return t;
+  const g = 1 / 2.2;
+  const lightOut = (a + (b - a) * Math.min(Math.max(t, 0), 1)) ** g;
+  const mirrored = a ** g + b ** g - lightOut;
+  return Math.min(Math.max((Math.max(mirrored, 0) ** 2.2 - b) / (a - b), 0), 1);
+}
