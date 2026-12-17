@@ -2,6 +2,7 @@
 
 import type { Ref } from "react";
 import type { Project, ProjectLink as Link } from "@/data/projects";
+import Arrow from "@/components/Arrow";
 
 type Props = {
   project: Project;
@@ -19,7 +20,12 @@ export function ProjectLink({ link, arrow = false, tabIndex }: { link: Link; arr
   return (
     <a href={link.url} target="_blank" rel="noopener noreferrer" tabIndex={tabIndex}>
       {link.label}
-      {arrow && <span aria-hidden="true"> ↗</span>}
+      {arrow && (
+        <>
+          {" "}
+          <Arrow />
+        </>
+      )}
     </a>
   );
 }
@@ -70,8 +76,10 @@ export default function ProjectCard({ project, index, total, titleRef, onPrev, o
         <button type="button" onClick={onNext} aria-label="Next project">
           next →
         </button>
-        <button type="button" onClick={onClose}>
-          Close
+        <button type="button" className="explorer-card-close" onClick={onClose} aria-label="Close project">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" focusable="false">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
         </button>
       </div>
     </div>

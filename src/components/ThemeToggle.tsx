@@ -56,9 +56,10 @@ export default function ThemeToggle() {
     <button type="button" className="theme-btn" onClick={toggle}>
       {/* One icon that morphs: in light it's a sun (moon on click), in dark the disc grows, a cutter slides in to
           carve the crescent, and the rays spin away. All driven by CSS transitions off :root[data-theme]. */}
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <mask id="theme-icon-cut">
-          <rect width="24" height="24" fill="#fff" />
+      {/* The 26-unit viewBox gives the rays' round caps a margin, so no renderer clips them. */}
+      <svg viewBox="-1 -1 26 26" aria-hidden="true">
+        <mask id="theme-icon-cut" maskUnits="userSpaceOnUse" x="-1" y="-1" width="26" height="26">
+          <rect x="-1" y="-1" width="26" height="26" fill="#fff" />
           <circle className="theme-icon-cutter" cx="18" cy="7" r="7" fill="#000" />
         </mask>
         <g mask="url(#theme-icon-cut)">

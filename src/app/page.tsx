@@ -1,7 +1,9 @@
 import Image from "next/image";
 import ExperienceItem from "@/components/ExperienceItem";
 import ToolsSection from "@/components/ToolsSection";
+import AnchorGlide from "@/components/AnchorGlide";
 import BackToTopButton from "@/components/BackToTopButton";
+import BasedIn from "@/components/BasedIn";
 import ContactForm from "@/components/ContactForm";
 import MobileNavigation from "@/components/MobileNavigation";
 import SectionHeading from "@/components/SectionHeading";
@@ -11,6 +13,7 @@ import ProjectExplorer from "@/components/field/ProjectExplorer";
 import { HeroName } from "@/components/field/StaticFallback";
 import { experience, leadership } from "@/data/experience";
 import { GITHUB_URL, LINKEDIN_URL, RESUME_URL } from "@/data/links";
+import Arrow from "@/components/Arrow";
 
 export default function Home() {
   const year = new Date().getFullYear();
@@ -39,13 +42,13 @@ export default function Home() {
             </div>
             <div className="hero-ctas">
               <a href="#projects" className="btn btn-solid">
-                Projects <span aria-hidden="true">↓</span>
+                Projects <Arrow direction="down" />
               </a>
               <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" className="btn">
-                Resume <span aria-hidden="true">↗</span>
+                Resume <Arrow />
               </a>
               <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="btn">
-                LinkedIn <span aria-hidden="true">↗</span>
+                LinkedIn <Arrow />
               </a>
             </div>
           </div>
@@ -75,24 +78,11 @@ export default function Home() {
                   <a href="#projects">projects</a> below!
                 </p>
                 <p>
-                  In my free time, I enjoy traveling, plane spotting, hitting the gym, and going for bike rides. Feel
+                  In my free time, I enjoy traveling, live music, hitting the gym, and plane spotting. Feel
                   free to <a href="#contact">reach out</a> if you&apos;d like to connect or collaborate!
                 </p>
               </div>
-              <dl className="facts">
-                <div>
-                  <dt className="label">Based in</dt>
-                  <dd>Boston, MA</dd>
-                </div>
-                <div>
-                  <dt className="label">Exploring</dt>
-                  <dd>Deep learning &amp; Bayesian models</dd>
-                </div>
-                <div>
-                  <dt className="label">Off the clock</dt>
-                  <dd>Travel, plane spotting, the gym &amp; long bike rides</dd>
-                </div>
-              </dl>
+              <BasedIn />
             </div>
           </div>
         </section>
@@ -139,19 +129,20 @@ export default function Home() {
           <p className="footer-name">Smyan Sengupta</p>
           <nav className="footer-links" aria-label="Elsewhere">
             <a href={RESUME_URL} target="_blank" rel="noopener noreferrer">
-              Resume ↗
+              Resume <Arrow />
             </a>
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-              GitHub ↗
+              GitHub <Arrow />
             </a>
             <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
-              LinkedIn ↗
+              LinkedIn <Arrow />
             </a>
           </nav>
           <p className="footer-copy label">© {year} Smyan Sengupta</p>
         </div>
       </footer>
       <BackToTopButton />
+      <AnchorGlide />
     </div>
   );
 }
