@@ -24,7 +24,7 @@ export default function ProjectItem({
   const [placement, ...event] = achievement?.split(" - ") ?? [];
 
   return (
-    <article className="entry reveal">
+    <article className="entry">
       <span className="entry-index" aria-hidden="true">
         {String(index).padStart(2, "0")}
       </span>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { projects } from "@/data/projects";
 import { OVERVIEW_CAM, focusCam } from "@/lib/field/camera";
 import SectionHeading from "@/components/SectionHeading";
 import ProjectCard, { ProjectLink } from "./ProjectCard";
-import { getFieldHandle, useFieldHandle } from "./fieldStore";
+import { StaticProjects } from "./StaticFallback";
+import { getFieldHandle, useFieldFailed, useFieldHandle } from "./fieldStore";
 
 const N = projects.length;
 const FORM_FIELD = "input,textarea,select,[contenteditable]:not([contenteditable=false])";
@@ -16,9 +17,21 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
  * #projects (Task 6): a 100dvh window onto the landed terrain. Each project's peak gets a pin;
  * a pin, a pill or ←/→ focuses the camera on it and opens its card; Esc / Close returns to the overview.
  * This component is the single owner of the canvas's orbit flag (on iff #projects is >= 50% in view).
+ * While a card is open the rendered scene is shifted (FieldHandle.view) so the peak stays beside it.
+ * Without WebGL (useFieldFailed) the section is a plain ProjectItem list.
  */
+function setView(x: number, y: number, instant: boolean, tween: { current: gsap.core.Tween | null }) {
+  const h = getFieldHandle();
+  if (!h) return;
+  tween.current?.kill();
+  tween.current = null;
+  if (instant || reducedMotion()) Object.assign(h.view, { x, y });
+  else tween.current = gsap.to(h.view, { x, y, duration: 1.1, ease: "expo.out" });
+}
+
 export default function ProjectExplorer() {
   const handle = useFieldHandle();
+  const failed = useFieldFailed();
   const [sel, setSel] = useState(-1);
   const [inView, setInView] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
@@ -31,6 +44,9 @@ export default function ProjectExplorer() {
   const [orbitAllowed, setOrbitAllowed] = useState(false);
   // Only our own camera tween: gsap.killTweensOf(cam) would also kill the fall timeline's cam tween.
   const camTween = useRef<gsap.core.Tween | null>(null);
+  const viewTween = useRef<gsap.core.Tween | null>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const pillsRef = useRef<HTMLElement>(null);
 
   const focus = useCallback((i: number, trigger?: HTMLElement | null) => {
     if (selRef.current < 0) {
@@ -65,6 +81,7 @@ export default function ProjectExplorer() {
         camTween.current = null;
         if (instant || reducedMotion()) Object.assign(h.cam, OVERVIEW_CAM);
         else if (wasOpen) camTween.current = gsap.to(h.cam, { ...OVERVIEW_CAM, duration: 1.1, ease: "expo.out" });
+        setView(0, 0, instant || !wasOpen, viewTween);
       }
       if (wasOpen && (restoreFocus || focusInCard)) {
         const t = triggerRef.current;
@@ -83,6 +100,21 @@ export default function ProjectExplorer() {
     },
     [focus],
   );
+
+  // Keep the focused summit (the camera target, at screen centre) in the open area beside the
+  // card: left of a side card, or above a bottom sheet, and below the heading row.
+  // Layout offsets (offsetLeft/Top) ignore the card's entrance transform.
+  useLayoutEffect(() => {
+    if (sel < 0) return;
+    const card = document.querySelector<HTMLElement>(".explorer-card");
+    if (!card) return;
+    const top = topRef.current?.getBoundingClientRect().bottom ?? 0;
+    const sheet = card.offsetWidth > innerWidth * 0.6;
+    const bottom = sheet ? card.offsetTop : (pillsRef.current?.getBoundingClientRect().top ?? innerHeight);
+    const y = innerHeight / 2 - (top + bottom) / 2;
+    const x = sheet ? 0 : Math.max(0, (innerWidth - card.offsetLeft) / 2);
+    setView(x, y, false, viewTween);
+  }, [sel]);
 
   // Focus moves to the card title whenever a project opens or changes.
   useEffect(() => {
@@ -128,6 +160,8 @@ export default function ProjectExplorer() {
       if (getFieldHandle() === handle) handle.setOrbitEnabled(false);
       camTween.current?.kill();
       camTween.current = null;
+      viewTween.current?.kill();
+      viewTween.current = null;
     };
   }, [handle]);
 
@@ -137,12 +171,15 @@ export default function ProjectExplorer() {
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
+      // Pins never sit over the heading bar or the pill row.
+      const top = (topRef.current?.getBoundingClientRect().bottom ?? 0) + 14;
+      const bottom = (pillsRef.current?.getBoundingClientRect().top ?? innerHeight) - 14;
       for (let i = 0; i < N; i++) {
         const pin = pinRefs.current[i];
         if (!pin) continue;
         const s = handle.peakScreen(i);
         pin.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0)`;
-        pin.style.visibility = s.visible ? "" : "hidden";
+        pin.style.visibility = s.visible && s.y > top && s.y < bottom ? "" : "hidden";
       }
     };
     tick();
@@ -166,22 +203,32 @@ export default function ProjectExplorer() {
   }, [step, overview]);
 
   const current = sel >= 0 ? projects[sel] : null;
+  const heading = (
+    <SectionHeading id="projects-heading" label="Projects" title="Selected work" />
+  );
+
+  if (failed) {
+    return (
+      <section id="projects" ref={sectionRef} className="section solid" aria-labelledby="projects-heading">
+        <div className="wrap">
+          {heading}
+          <StaticProjects />
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <section id="projects" ref={sectionRef} className="section explorer" aria-labelledby="projects-heading">
-      <SectionHeading
-        id="projects-heading"
-        number="02"
-        title="Selected"
-        emphasis="work"
-        aside={`${String(N).padStart(2, "0")} entries`}
-      />
-      <p className="explorer-hint" aria-hidden="true">
-        Pick a peak{" "}
-        <span className="explorer-hint-fine">· drag to orbit · ← → to step · Esc for overview</span>
-      </p>
+    <section id="projects" ref={sectionRef} className="explorer" aria-labelledby="projects-heading">
+      <div className="explorer-top wrap" ref={topRef}>
+        {heading}
+        <p className="explorer-hint label" aria-hidden="true">
+          Pick a peak{" "}
+          <span className="explorer-hint-fine">· drag to orbit · ← → to step · Esc for overview</span>
+        </p>
+      </div>
 
-      <nav className="explorer-pills" aria-label="Projects">
+      <nav className="explorer-pills wrap" aria-label="Projects" ref={pillsRef}>
         {projects.map((p, i) => (
           <button
             key={p.title}

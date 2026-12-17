@@ -79,40 +79,23 @@ const toolGroups: ToolGroup[] = [
 
 export default function ToolsSection() {
   return (
-    <section id="tools" className="section">
-      <SectionHeading number="04" title="Tools" emphasis="of the trade" />
-      <div className="section-body">
-        <div className="col-main">
-          <table className="booktabs">
-            <caption>
-              <span className="fig-tag">Table 1</span> Languages, frameworks and instruments in regular use.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Category</th>
-                <th scope="col">Tools</th>
-                <th scope="col" className="n">n</th>
-              </tr>
-            </thead>
-            <tbody>
-              {toolGroups.map((group) => (
-                <tr key={group.category} className="reveal">
-                  <th scope="row">{group.category}</th>
-                  <td>
-                    <ul className="chip-list">
-                      {group.tools.map((tool) => (
-                        <li key={tool.name} className="chip">
-                          <Image src={tool.icon} alt="" width={18} height={18} />
-                          {tool.name}
-                        </li>
-                      ))}
-                    </ul>
-                  </td>
-                  <td className="n">{String(group.tools.length).padStart(2, "0")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <section id="tools" className="section solid">
+      <div className="wrap">
+        <SectionHeading label="Tools" title="What I build with" />
+        <div className="tool-groups">
+          {toolGroups.map((group) => (
+            <div key={group.category} className="tool-group">
+              <h3 className="label">{group.category}</h3>
+              <ul className="chip-list">
+                {group.tools.map((tool) => (
+                  <li key={tool.name} className="chip">
+                    <Image src={tool.icon} alt="" width={18} height={18} unoptimized />
+                    {tool.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </div>
     </section>

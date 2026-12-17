@@ -1,19 +1,19 @@
 interface SectionHeadingProps {
-  number: string;
+  /** Short mono label above the title, e.g. "Projects". */
+  label: string;
   title: string;
-  emphasis?: string;
   aside?: string;
   id?: string;
 }
 
-export default function SectionHeading({ number, title, emphasis, aside, id }: SectionHeadingProps) {
+export default function SectionHeading({ label, title, aside, id }: SectionHeadingProps) {
   return (
     <header className="section-head">
-      <span className="section-num">§ {number}</span>
+      <p className="label">{label}</p>
       <h2 id={id} className="section-title">
-        {title} {emphasis && <em>{emphasis}</em>}
+        {title}
       </h2>
-      {aside && <span className="section-aside">{aside}</span>}
+      {aside && <p className="section-aside label">{aside}</p>}
     </header>
   );
 }

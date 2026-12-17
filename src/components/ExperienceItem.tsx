@@ -19,13 +19,12 @@ export default function ExperienceItem({
   const isCurrent = end === "Present";
 
   return (
-    <article className="role reveal">
+    <article className="role">
       <div className="role-date">
         <span>{start}</span>
         {end && (
           <span className={isCurrent ? "present" : undefined}>
-            {"— "}
-            {end}
+            {isCurrent ? end : `– ${end}`}
           </span>
         )}
       </div>
