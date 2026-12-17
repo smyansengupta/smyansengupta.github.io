@@ -80,7 +80,7 @@ void main() {
   float moving = clamp(max(max(falling * 1.4, intro), length(disp) / 10.0), 0.0, 1.0);
   vCol = mix(uInk, uCobalt, moving);
   float persp = clamp(12.0 / -mv.z, 0.6, 1.6);
-  gl_PointSize = mix(2.2, 3.0, moving) * uDpr * persp;
+  gl_PointSize = mix(2.0, 2.7, moving) * uDpr * persp;
 }
 `;
 
@@ -88,7 +88,11 @@ export const POINTS_FRAG = /* glsl */ `
 uniform float uDim;
 varying vec3 vCol;
 void main() {
-  gl_FragColor = vec4(vCol, 1.0 - uDim);
+  // Round, soft-edged points: discard outside the inscribed circle, fade the rim.
+  float d = length(gl_PointCoord - 0.5);
+  if (d > 0.5) discard;
+  float a = 1.0 - smoothstep(0.28, 0.5, d);
+  gl_FragColor = vec4(vCol, (1.0 - uDim) * a);
   #include <colorspace_fragment>
 }
 `;

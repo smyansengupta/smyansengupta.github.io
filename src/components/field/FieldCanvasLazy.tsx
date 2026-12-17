@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import type { FieldHandle } from "./FieldCanvas";
-import { getFieldHandle, setFieldHandle } from "./fieldStore";
+import { getFieldHandle, setFieldFailed, setFieldHandle } from "./fieldStore";
 
 declare global {
   interface Window {
@@ -13,9 +13,9 @@ declare global {
 
 const FieldCanvas = dynamic(() => import("./FieldCanvas"), { ssr: false });
 
-const onWebGLFail = () => {};
+const onWebGLFail = () => setFieldFailed(true);
 
-/** Temporary full-viewport mount behind the page content (Task 4). */
+/** Full-viewport field canvas fixed behind the page content. */
 export default function FieldBackground() {
   const own = useRef<FieldHandle | null>(null);
   const onReady = useCallback((h: FieldHandle) => {

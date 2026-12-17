@@ -29,3 +29,30 @@ const getServerSnapshot = () => null;
 export function useFieldHandle(): FieldHandle | null {
   return useSyncExternalStore(subscribe, getFieldHandle, getServerSnapshot);
 }
+
+/** WebGL failure flag (no context, or forced with ?nogl): the page switches to its static DOM fallbacks. */
+let failed = false;
+const failListeners = new Set<() => void>();
+
+export function setFieldFailed(on: boolean) {
+  if (on === failed) return;
+  failed = on;
+  failListeners.forEach((l) => l());
+}
+
+export function getFieldFailed(): boolean {
+  return failed;
+}
+
+function subscribeFailed(l: () => void) {
+  failListeners.add(l);
+  return () => {
+    failListeners.delete(l);
+  };
+}
+
+const getServerFailed = () => false;
+
+export function useFieldFailed(): boolean {
+  return useSyncExternalStore(subscribeFailed, getFieldFailed, getServerFailed);
+}

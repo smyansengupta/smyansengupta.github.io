@@ -50,9 +50,10 @@ describe("focusCam", () => {
     expect(c.th).toBe(1.3);
     expect(c.ph).toBe(0.79);
     expect(c.r).toBe(8.5);
-    expect(c.tx).toBeCloseTo(1.6);
-    expect(c.ty).toBeCloseTo(0.6);
-    expect(c.tz).toBeCloseTo(-2.4);
+    // Target on the summit, so it sits at screen centre (moved beside the card via the view shift).
+    expect(c.tx).toBeCloseTo(2);
+    expect(c.ty).toBeCloseTo(2);
+    expect(c.tz).toBeCloseTo(-3);
   });
   it("does not mutate the current state", () => {
     const cur = { ...OVERVIEW_CAM };

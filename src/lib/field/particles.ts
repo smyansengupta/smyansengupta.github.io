@@ -41,6 +41,8 @@ export function sampleName(
   font: string,
   stepOverride?: number,
 ): [number, number][] {
+  // A hidden tab/pane can report a 0x0 viewport; getImageData(0x0) throws IndexSizeError.
+  if (!(w > 0) || !(h > 0)) return [];
   const off = document.createElement("canvas");
   off.width = w;
   off.height = h;

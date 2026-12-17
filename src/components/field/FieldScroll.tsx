@@ -5,18 +5,30 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { HERO_CAM, OVERVIEW_CAM } from "@/lib/field/camera";
 import { addFallTweens } from "@/lib/field/fall";
+import { IDLE_DIM } from "@/lib/field/budget";
 import { useFieldHandle } from "./fieldStore";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-const DIM = 0.85;
+/** The field dims to this behind #experience and below; the render loop idles there. */
+const DIM = IDLE_DIM;
 
 let hashJumped = false;
+// Whether the user has scrolled by hand since load. scrollY alone can't tell: the browser's own
+// fragment scroll (smooth, via scroll-behavior) may be half-way when the field becomes ready.
+let userScrolled = false;
+if (typeof window !== "undefined") {
+  const mark = () => {
+    userScrolled = true;
+  };
+  for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"] as const)
+    addEventListener(ev, mark, { once: true, passive: true });
+}
 /** Deep link: settle on the hash target, unless the user has already scrolled. */
 function jumpToHashOnce() {
   if (hashJumped) return;
   hashJumped = true;
-  if (window.scrollY > 0) return; // user moved already, or the browser restored a position
+  if (userScrolled) return;
   const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   if (nav?.type === "reload" || nav?.type === "back_forward") return;
   try {

@@ -120,3 +120,13 @@ describe("sampleName step override", () => {
     }
   });
 });
+
+describe("sampleName zero-size guard", () => {
+  it("returns [] without touching the DOM when w or h <= 0", () => {
+    // No document stub: a guarded call must not create a canvas (getImageData(0 size) throws IndexSizeError).
+    expect(sampleName(["a", "b"], 0, 30, "800 100px X")).toEqual([]);
+    expect(sampleName(["a", "b"], 30, 0, "800 100px X")).toEqual([]);
+    expect(sampleName(["a", "b"], -5, -5, "800 100px X")).toEqual([]);
+    expect(sampleName(["a", "b"], NaN, 30, "800 100px X")).toEqual([]);
+  });
+});

@@ -13,6 +13,7 @@ import {
   nameFontPx,
   sampleName,
 } from "@/lib/field/particles";
+import { shouldIdle } from "@/lib/field/budget";
 import { FOV, HERO_CAM, camPosition, heroUnproject, type CamState } from "@/lib/field/camera";
 import {
   COBALT, CORAL, INK, PAPER, POINTS_FRAG, POINTS_VERT, TERRAIN_FRAG, TERRAIN_VERT,
@@ -30,6 +31,10 @@ export type FieldHandle = {
     uTime: U<number>;
   };
   cam: CamState;
+  /** Shift of the rendered image in CSS px (+x moves the scene left, +y up), e.g. to clear an open card. */
+  view: { x: number; y: number };
+  /** Whether the render loop is currently drawing (false while idle/hidden). */
+  running(): boolean;
   peakScreen(i: number): { x: number; y: number; visible: boolean };
   setOrbitEnabled(on: boolean): void;
 };
@@ -50,6 +55,11 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    // ?nogl forces the static fallback (testing the no-WebGL path).
+    if (new URLSearchParams(location.search).has("nogl")) {
+      cbs.current.onWebGLFail();
+      return;
+    }
     // A fresh canvas per mount: cleanup forces context loss, so a canvas is never reused.
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
@@ -166,16 +176,42 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
       const attr = pointsGeo.getAttribute("aName") as THREE.BufferAttribute | undefined;
       if (!attr) return;
       const w = innerWidth, h = innerHeight;
+      if (w <= 0 || h <= 0) return; // hidden pane: keep the last good sample
       // Skip mobile URL-bar height jitter: only resample on width or large height changes.
       if (w === lastW && Math.abs(h - lastH) < lastH * 0.2) return;
       writeName(sampleScreen(w, h), w, h, attr.array as Float32Array);
       attr.needsUpdate = true;
     };
 
+    // Portrait screens zoom out on the landed terrain so it fits across (blended by uLand,
+    // so the hero name, sampled at zoom 1, is unaffected).
+    let fitZoom = 1;
+    const applyZoom = () => {
+      const z = 1 + (fitZoom - 1) * uniforms.uLand.value;
+      if (Math.abs(camera.zoom - z) < 1e-4) return;
+      camera.zoom = z;
+      camera.updateProjectionMatrix();
+    };
+
+    // Image shift (handle.view), applied lazily in the loop.
+    const view = { x: 0, y: 0 };
+    let viewX = 0, viewY = 0;
+    const applyView = () => {
+      if (view.x === viewX && view.y === viewY) return;
+      viewX = view.x;
+      viewY = view.y;
+      const w = innerWidth, h = innerHeight;
+      if (viewX === 0 && viewY === 0) camera.clearViewOffset();
+      else camera.setViewOffset(w, h, viewX, viewY, w, h);
+    };
     const size = () => {
       const w = innerWidth, h = innerHeight;
+      if (w <= 0 || h <= 0) return;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
+      fitZoom = Math.min(1, Math.max(0.48, camera.aspect / 1.1));
+      viewX = viewY = 0; // re-applied at the new size on the next frame
+      camera.clearViewOffset();
       camera.updateProjectionMatrix();
       shared.uRes.value.set(w, h);
     };
@@ -217,9 +253,11 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
       orbit.drag = false;
     };
     const onResize = () => {
+      if (!started) return start(); // a 0x0 mount builds once the viewport has a size
       size();
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(resampleName, 150);
+      onScroll(); // setSize clears the canvas: draw again even if idle
     };
     addEventListener("pointermove", onMove);
     addEventListener("pointerdown", onDown);
@@ -227,6 +265,37 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     addEventListener("blur", onLeave);
     document.documentElement.addEventListener("pointerleave", onLeave);
     addEventListener("resize", onResize);
+
+    // Render budget: stop drawing while the tab is hidden, or while the field sits fully dimmed
+    // behind the solid lower sections and nothing has scrolled for a second.
+    let started = false;
+    let paused = false;
+    let lastScroll = performance.now();
+    const pause = () => {
+      if (paused) return;
+      paused = true;
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    const resume = () => {
+      if (!paused || disposed || !started || document.hidden) return;
+      paused = false;
+      last = performance.now(); // no dt jump in uTime after the pause
+      raf = requestAnimationFrame(loop);
+    };
+    const onScroll = () => {
+      lastScroll = performance.now();
+      resume();
+    };
+    const onVisibility = () => {
+      if (document.hidden) pause();
+      else {
+        lastScroll = performance.now(); // draw at least a second before idling again
+        resume();
+      }
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
 
     const applyCamera = () => {
       const c = { ...cam, th: cam.th + orbit.dth };
@@ -239,6 +308,8 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     const handle: FieldHandle = {
       uniforms,
       cam,
+      view,
+      running: () => started && !paused,
       peakScreen(i) {
         const p = peaks[i];
         if (!p) return { x: 0, y: 0, visible: false };
@@ -271,7 +342,10 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
         if (!reduce && uniforms.uSel.value < 0) orbit.dth += 0.0009;
       }
       applyCamera();
+      applyZoom();
+      applyView();
       renderer.render(scene, camera);
+      if (shouldIdle(uniforms.uDim.value, now - lastScroll)) pause();
     };
 
     const fontsReady = async () => {
@@ -284,18 +358,36 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
       }
     };
 
-    fontsReady().then(() => {
-      if (disposed) return;
+    // Build only once fonts are loaded and the viewport has a size: a hidden tab/pane can
+    // mount at 0x0, and sampling the name then would leave nothing to condense into.
+    let fontsLoaded = false;
+    const start = () => {
+      if (started || disposed || !fontsLoaded) return;
+      if (innerWidth <= 0 || innerHeight <= 0 || host.clientWidth <= 0 || host.clientHeight <= 0) return;
+      started = true;
+      ro.disconnect();
+      size();
       buildPoints();
-      raf = requestAnimationFrame(loop);
+      last = performance.now();
+      if (document.hidden) paused = true;
+      else raf = requestAnimationFrame(loop);
       if (reduce) uniforms.uEvidence.value = 1;
       else gsap.to(uniforms.uEvidence, { value: 1, duration: 2.2, ease: "expo.out" });
       cbs.current.onReady(handle);
+    };
+    const ro = new ResizeObserver(start);
+    ro.observe(host);
+    fontsReady().then(() => {
+      fontsLoaded = true;
+      start();
     });
 
     return () => {
       disposed = true;
+      ro.disconnect();
       cancelAnimationFrame(raf);
+      removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onVisibility);
       clearTimeout(resizeTimer);
       gsap.killTweensOf(uniforms.uEvidence);
       removeEventListener("pointermove", onMove);
