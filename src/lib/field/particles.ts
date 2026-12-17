@@ -33,12 +33,13 @@ export function capPoints(
   return out.length > max ? out.slice(0, max) : out;
 }
 
-/** Sample opaque pixels of two lines of text (browser only), as J's targets(). */
+/** Sample opaque pixels of two lines of text (browser only), as J's targets(). `stepOverride` sets the grid step in px (default max(3, round(fs/62))). */
 export function sampleName(
   text: [string, string],
   w: number,
   h: number,
   font: string,
+  stepOverride?: number,
 ): [number, number][] {
   const off = document.createElement("canvas");
   off.width = w;
@@ -52,7 +53,7 @@ export function sampleName(
   o.fillText(text[0], w / 2, h * 0.37);
   o.fillText(text[1], w / 2, h * 0.37 + fs * 0.88);
   const d = o.getImageData(0, 0, w, h).data;
-  const step = Math.max(3, Math.round(fs / 62));
+  const step = stepOverride ?? Math.max(3, Math.round(fs / 62));
   const pts: [number, number][] = [];
   for (let y = 0; y < h; y += step)
     for (let x = 0; x < w; x += step)

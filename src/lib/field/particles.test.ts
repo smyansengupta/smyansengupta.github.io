@@ -7,6 +7,7 @@ import {
   fitToCount,
   mulberry32,
   nameFontPx,
+  sampleName,
 } from "./particles";
 
 describe("capPoints", () => {
@@ -91,5 +92,31 @@ describe("nameFontPx", () => {
     expect(nameFontPx(1440, 900)).toBeCloseTo(1200 / 4.4);
     expect(nameFontPx(375, 812)).toBeCloseTo(295 / 4.4);
     expect(nameFontPx(1440, 400)).toBeCloseTo(400 / 3.2);
+  });
+});
+
+describe("sampleName step override", () => {
+  const stubDocument = () => {
+    const ctx = {
+      fillStyle: "", font: "", textAlign: "", textBaseline: "",
+      fillText: () => {},
+      getImageData: (_x: number, _y: number, w: number, h: number) => ({
+        data: new Uint8ClampedArray(w * h * 4).fill(255),
+      }),
+    };
+    (globalThis as { document?: unknown }).document = {
+      createElement: () => ({ width: 0, height: 0, getContext: () => ctx }),
+    };
+  };
+  it("uses the font-derived step by default and the override when given", () => {
+    stubDocument();
+    try {
+      // fs=100 -> default step max(3, round(100/62)) = 3 -> 10x10 grid on 30x30
+      expect(sampleName(["a", "b"], 30, 30, "800 100px X")).toHaveLength(100);
+      expect(sampleName(["a", "b"], 30, 30, "800 100px X", 2)).toHaveLength(225);
+      expect(sampleName(["a", "b"], 30, 30, "800 100px X", 1)).toHaveLength(900);
+    } finally {
+      delete (globalThis as { document?: unknown }).document;
+    }
   });
 });

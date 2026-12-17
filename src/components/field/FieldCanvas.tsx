@@ -41,22 +41,29 @@ const NAME: [string, string] = ["Smyan", "Sengupta"];
 const INTERACTIVE = "a,button,input,textarea,select,label,[role=button]";
 
 export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const cbs = useRef({ onReady, onWebGLFail });
   useEffect(() => {
     cbs.current = { onReady, onWebGLFail };
   });
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const host = hostRef.current;
+    if (!host) return;
+    // A fresh canvas per mount: cleanup forces context loss, so a canvas is never reused.
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none";
+    host.appendChild(canvas);
     const mobile = matchMedia("(max-width: 767px)").matches;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const count = mobile ? 4000 : 9000;
 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     } catch {
+      canvas.remove();
       cbs.current.onWebGLFail();
       return;
     }
@@ -115,10 +122,19 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     points.renderOrder = 1;
 
     let family = '"Inter Tight", sans-serif';
-    let count = 0;
     let lastW = 0, lastH = 0;
-    const sampleScreen = (w: number, h: number) =>
-      sampleName(NAME, w, h, `800 ${nameFontPx(w, h)}px ${family}`);
+    // Shrink the grid step until the name yields >= count distinct points (pad only below step 1).
+    const sampleScreen = (w: number, h: number) => {
+      const fs = nameFontPx(w, h);
+      const font = `800 ${fs}px ${family}`;
+      let step = Math.max(3, Math.round(fs / 62));
+      let pts = sampleName(NAME, w, h, font, step);
+      while (pts.length < count && step > 1) {
+        step = Math.max(1, Math.min(step - 1, Math.floor(step * Math.sqrt(pts.length / count))));
+        pts = sampleName(NAME, w, h, font, step);
+      }
+      return pts;
+    };
     const writeName = (pts: [number, number][], w: number, h: number, out: Float32Array) => {
       const fit = fitToCount(pts.length ? pts : [[w / 2, h / 2]], count, Math.random);
       for (let i = 0; i < count; i++) {
@@ -134,7 +150,6 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     const buildPoints = () => {
       const w = innerWidth, h = innerHeight;
       const pts = sampleScreen(w, h);
-      count = Math.max(1, Math.min(mobile ? 4000 : 9000, pts.length));
       const rand = mulberry32(7);
       const name = new Float32Array(count * 3);
       writeName(pts, w, h, name);
@@ -293,15 +308,12 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
       terrainMat.dispose();
       pointsGeo.dispose();
       pointsMat.dispose();
+      renderer.forceContextLoss();
       renderer.dispose();
+      canvas.remove();
+      if (window.__field === handle) delete window.__field;
     };
   }, []);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", pointerEvents: "none" }}
-    />
-  );
+  return <div ref={hostRef} aria-hidden="true" style={{ position: "absolute", inset: 0 }} />;
 }
