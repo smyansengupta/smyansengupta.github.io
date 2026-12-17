@@ -1,41 +1,59 @@
 import { describe, it, expect } from "vitest";
-import { HERO_CAM, OVERVIEW_CAM } from "./camera";
-import { fallStateAt, segmentProgress } from "./fall";
+import { gsap } from "gsap";
+import { HERO_CAM, OVERVIEW_CAM, type CamState } from "./camera";
+import { addFallTweens } from "./fall";
 
-describe("OVERVIEW_CAM", () => {
-  it("uses elevation ph 0.62 and the landed framing", () => {
-    expect(OVERVIEW_CAM).toEqual({ th: 0.55, ph: 0.62, r: 15, tx: 0, ty: 0.4, tz: 0 });
+function setup() {
+  const t = {
+    uFall: { value: -1 },
+    uLand: { value: -1 },
+    cam: { ...HERO_CAM, th: 9 } as CamState,
+    hero: { autoAlpha: 0.5 }, // plain object: gsap tweens the prop itself (CSSPlugin maps it on DOM)
+  };
+  const tl = addFallTweens(gsap.timeline({ paused: true }), t);
+  return { t, tl };
+}
+
+describe("addFallTweens", () => {
+  it("spans exactly one unit so timeline progress is fall progress", () => {
+    expect(setup().tl.duration()).toBeCloseTo(1);
   });
-});
-
-describe("segmentProgress", () => {
-  it("clamps outside the segment and is linear inside", () => {
-    expect(segmentProgress(-1, [0.45, 0.9])).toBe(0);
-    expect(segmentProgress(0.45, [0.45, 0.9])).toBe(0);
-    expect(segmentProgress(0.675, [0.45, 0.9])).toBeCloseTo(0.5);
-    expect(segmentProgress(0.95, [0.45, 0.9])).toBe(1);
-  });
-});
-
-describe("fallStateAt", () => {
   it("starts at the hero framing", () => {
-    const s = fallStateAt(0);
-    expect(s).toMatchObject({ uFall: 0, uLand: 0, heroOpacity: 1 });
-    expect(s.cam).toEqual(HERO_CAM);
+    const { t, tl } = setup();
+    tl.progress(0.5).progress(0);
+    expect(t.uFall.value).toBe(0);
+    expect(t.uLand.value).toBe(0);
+    expect(t.hero.autoAlpha).toBe(1);
+    expect(t.cam).toMatchObject(HERO_CAM);
   });
-  it("hero is gone by 0.15, particles are down by 0.75, land by 0.9", () => {
-    expect(fallStateAt(0.15).heroOpacity).toBe(0);
-    expect(fallStateAt(0.75).uFall).toBe(1);
-    expect(fallStateAt(0.75).uLand).toBeCloseTo(2 / 3);
-    expect(fallStateAt(0.9).uLand).toBe(1);
+  it("hits the segment breakpoints", () => {
+    const { t, tl } = setup();
+    tl.progress(0.15);
+    expect(t.hero.autoAlpha).toBeCloseTo(0);
+    tl.progress(0.375);
+    expect(t.uFall.value).toBeCloseTo(0.5);
+    expect(t.uLand.value).toBe(0);
+    tl.progress(0.675);
+    expect(t.uLand.value).toBeCloseTo(0.5);
+    tl.progress(0.75);
+    expect(t.uFall.value).toBeCloseTo(1);
   });
   it("ends at the overview framing", () => {
-    const { cam } = fallStateAt(1);
-    for (const k of Object.keys(OVERVIEW_CAM) as (keyof typeof OVERVIEW_CAM)[]) {
-      expect(cam[k]).toBeCloseTo(OVERVIEW_CAM[k]);
+    const { t, tl } = setup();
+    tl.progress(1);
+    expect(t.uFall.value).toBe(1);
+    expect(t.uLand.value).toBe(1);
+    for (const k of Object.keys(OVERVIEW_CAM) as (keyof CamState)[]) {
+      expect(t.cam[k]).toBeCloseTo(OVERVIEW_CAM[k]);
     }
   });
-  it("is a pure function of progress", () => {
-    expect(fallStateAt(0.4)).toEqual(fallStateAt(0.4));
+  it("is a pure function of progress (scrubbing back and forth agrees)", () => {
+    const { t, tl } = setup();
+    tl.progress(0.6);
+    const a = { f: t.uFall.value, l: t.uLand.value, ph: t.cam.ph };
+    tl.progress(1).progress(0.1).progress(0.6);
+    expect(t.uFall.value).toBeCloseTo(a.f);
+    expect(t.uLand.value).toBeCloseTo(a.l);
+    expect(t.cam.ph).toBeCloseTo(a.ph);
   });
 });

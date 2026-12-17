@@ -4,25 +4,29 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { HERO_CAM, OVERVIEW_CAM } from "@/lib/field/camera";
-import { CAM_EASE, FALL_SEGMENTS } from "@/lib/field/fall";
-import { useFieldHandle } from "./fieldStore";
+import { addFallTweens } from "@/lib/field/fall";
+import { getFieldHandle, useFieldHandle } from "./fieldStore";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const DIM = 0.85;
-const span = ([a, b]: readonly [number, number]) => ({ at: a, duration: b - a });
 
 let hashJumped = false;
+/** Deep link: settle on the hash target, unless the user has already scrolled. */
 function jumpToHashOnce() {
   if (hashJumped) return;
   hashJumped = true;
+  if (window.scrollY > 0) return; // user moved already, or the browser restored a position
   const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-  if (nav?.type === "reload" || nav?.type === "back_forward") return; // browser restores scroll
-  const id = decodeURIComponent(location.hash.slice(1));
-  const el = id ? document.getElementById(id) : null;
-  el?.scrollIntoView({ behavior: "instant", block: "start" });
+  if (nav?.type === "reload" || nav?.type === "back_forward") return;
+  try {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const el = id ? document.getElementById(id) : null;
+    el?.scrollIntoView({ behavior: "instant", block: "start" });
+  } catch {
+    /* malformed hash: stay put */
+  }
 }
-
 
 /**
  * Scroll choreography for the field scene (Task 5): the hero name falls onto the
@@ -53,6 +57,7 @@ export default function FieldScroll() {
         handle.setOrbitEnabled(on);
       };
 
+      const scrubbed: ScrollTrigger[] = [];
       const mm = gsap.matchMedia();
       mm.add(
         { motion: "(prefers-reduced-motion: no-preference)", reduce: "(prefers-reduced-motion: reduce)" },
@@ -82,20 +87,20 @@ export default function FieldScroll() {
             return;
           }
 
+          // From the page top (hero) to the end of #fall, so the name loosens while the hero is on screen.
           const tl = gsap.timeline({
-            defaults: { ease: "none" },
-            scrollTrigger: { trigger: fall, start: "top top", end: "bottom bottom", scrub: 0.6 },
+            scrollTrigger: {
+              trigger: hero ?? fall,
+              start: "top top",
+              endTrigger: fall,
+              end: "bottom bottom",
+              scrub: 0.6,
+            },
           });
-          const f = span(FALL_SEGMENTS.fall);
-          const l = span(FALL_SEGMENTS.land);
-          const c = span(FALL_SEGMENTS.cam);
-          const h = span(FALL_SEGMENTS.hero);
-          tl.fromTo(u.uFall, { value: 0 }, { value: 1, duration: f.duration }, f.at)
-            .fromTo(u.uLand, { value: 0 }, { value: 1, duration: l.duration }, l.at)
-            .fromTo(cam, { ...HERO_CAM }, { ...OVERVIEW_CAM, duration: c.duration, ease: CAM_EASE }, c.at);
-          if (hero) tl.fromTo(hero, { opacity: 1 }, { opacity: 0, duration: h.duration }, h.at);
+          addFallTweens(tl, { uFall: u.uFall, uLand: u.uLand, cam, hero });
+          if (tl.scrollTrigger) scrubbed.push(tl.scrollTrigger);
 
-          gsap.fromTo(
+          const dim = gsap.fromTo(
             u.uDim,
             { value: 0 },
             {
@@ -111,15 +116,18 @@ export default function FieldScroll() {
               },
             },
           );
+          if (dim.scrollTrigger) scrubbed.push(dim.scrollTrigger);
         },
       );
 
-      // Triggers exist now; measure against the current scroll (e.g. a /#projects deep link).
+      // Triggers exist now; measure against the current scroll and snap (not scrub) to it,
+      // so a /#projects deep link shows the landed state immediately.
       ScrollTrigger.refresh();
+      for (const st of scrubbed) st.getTween()?.progress(1);
 
       return () => {
         mm.revert();
-        handle.setOrbitEnabled(true);
+        if (getFieldHandle() === handle) handle.setOrbitEnabled(true);
       };
     },
     { dependencies: [handle], revertOnUpdate: true },
