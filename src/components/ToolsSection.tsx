@@ -21,8 +21,9 @@ const toolGroups: ToolGroup[] = [
       { name: "Java", icon: devicon("java/java-original.svg") },
       { name: "JavaScript", icon: devicon("javascript/javascript-original.svg") },
       { name: "TypeScript", icon: devicon("typescript/typescript-original.svg") },
+      { name: "C", icon: devicon("c/c-original.svg") },
+      { name: "R", icon: devicon("r/r-original.svg") },
       { name: "Kotlin", icon: devicon("kotlin/kotlin-original.svg") },
-      { name: "HTML", icon: devicon("html5/html5-original.svg") },
     ],
   },
   {
@@ -42,16 +43,28 @@ const toolGroups: ToolGroup[] = [
       { name: "Next.js", icon: devicon("nextjs/nextjs-original.svg") },
       { name: "TailwindCSS", icon: devicon("tailwindcss/tailwindcss-original.svg") },
       { name: "Node.js", icon: devicon("nodejs/nodejs-original.svg") },
-      { name: "Express.js", icon: devicon("express/express-original.svg") },
+      { name: "FastAPI", icon: devicon("fastapi/fastapi-original.svg") },
       { name: "Flutter", icon: devicon("flutter/flutter-original.svg") },
     ],
   },
   {
     category: "Data stores",
     tools: [
+      { name: "Postgres", icon: devicon("postgresql/postgresql-original.svg") },
+      { name: "Prisma", icon: devicon("prisma/prisma-original.svg") },
+      { name: "Supabase", icon: devicon("supabase/supabase-original.svg") },
       { name: "MySQL", icon: devicon("mysql/mysql-original.svg") },
       { name: "MongoDB", icon: devicon("mongodb/mongodb-original.svg") },
       { name: "Firebase", icon: devicon("firebase/firebase-plain.svg") },
+    ],
+  },
+  {
+    category: "Cloud & testing",
+    tools: [
+      { name: "AWS", icon: devicon("amazonwebservices/amazonwebservices-original.svg") },
+      { name: "Vercel", icon: devicon("vercel/vercel-original.svg") },
+      { name: "Playwright", icon: devicon("playwright/playwright-original.svg") },
+      { name: "Sentry", icon: devicon("sentry/sentry-original.svg") },
     ],
   },
   {

@@ -13,7 +13,7 @@ const sections = [
 const externalLinks = [
   { href: '/Smyan_Sengupta_Resume_2026.pdf', label: 'Resume' },
   { href: 'https://github.com/smyansengupta', label: 'GitHub' },
-  { href: 'https://www.linkedin.com/in/smyan-sengupta/', label: 'LinkedIn' },
+  { href: 'https://www.linkedin.com/in/smyan-sengupta', label: 'LinkedIn' },
 ];
 
 export default function MobileNavigation() {

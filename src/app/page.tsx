@@ -11,8 +11,16 @@ import PosteriorFigure from "@/components/PosteriorFigure";
 
 const projects = [
   {
+    title: "Bananasplit",
+    description: "Built a multi-tenant workspace app for student clubs (tasks, polls/RSVPs, collaborative notes, budget, org chart) spanning 76 data models and 71 migrations; deployed on Supabase and Vercel. Designed tenant isolation in Postgres with three row-level-security-scoped roles, backed by RLS integration tests in CI, and added real-time collaborative editing, Auth.js sign-in with Google OAuth, and Calendar Sync.",
+    technologies: ["Next.js", "TypeScript", "Postgres", "Yjs", "Playwright", "Supabase"],
+    links: [
+      { label: "Code available upon request", url: "#contact" }
+    ],
+  },
+  {
     title: "NewsFactChecker",
-    description: "Designed a probabilistic NLP fact-checking model on 10K+ statements from the LIAR dataset using a 6-class Bayesian softmax classifier, applying Hamiltonian Monte Carlo with JAX to sample 5,000 posterior weight estimates. Implemented semantic feature extraction using SentenceTransformer embeddings; benchmarked posterior-averaged credibility scores against logistic regression baselines using AUC and threshold-optimized F1.",
+    description: "Designed a probabilistic NLP fact-checking model on 10K+ statements from the LIAR dataset using a 6-class Bayesian softmax classifier, applying Hamiltonian Monte Carlo with JAX to sample 5,000 posterior weight estimates. Benchmarked posterior-averaged credibility scores against logistic regression baselines using AUC and threshold-optimized F1.",
     technologies: ["Python", "JAX", "NumPy", "Scikit-learn", "SentenceTransformer"],
     links: [
       { label: "Code available upon request", url: "#contact" },
@@ -21,7 +29,7 @@ const projects = [
   },
   {
     title: "Guardrails: Atomic",
-    description: "Architected an AI-powered full-stack formal verification platform in Next.js/TypeScript that iteratively generates mathematically verified code from natural language inputs, winning 1st place at an AI Agent Hackathon. Engineered a YAML-to-Z3 conversion pipeline with automated counterexample generation for program verification.",
+    description: "Built a full-stack platform that iteratively generates code from natural language and formally verifies it, winning 1st place at the AI Agent Hackathon. Engineered a YAML-to-Z3 pipeline with automated counterexample generation to surface failing cases and drive regeneration.",
     technologies: ["TypeScript", "Next.js", "Z3 Prover", "MongoDB", "OpenRouter"],
     links: [
       { label: "GitHub", url: "https://github.com/smyansengupta/guardrails-atomic" },
@@ -78,15 +86,57 @@ const projects = [
 
 const experience = [
   {
-    title: "Machine Learning Engineering Co-op",
+    title: "Software Engineer Co-op",
+    company: "FuzionX",
+    location: "Boston, MA",
+    duration: "July 2026 - Present",
+    responsibilities: [
+      "Architected and lead a real-time streaming pipeline (Python/FastAPI, streaming speech-to-text, LLMs on AWS) for an AI-powered ICU clinical documentation platform, targeting an 85% cut in clinician wait after recording via live transcription and incremental fact extraction",
+      "Designed a staged, HIPAA-compliant rollout gated on blinded quality evals, so each stage ships against measured quality",
+      "Built the team's CI/CD pipeline and device-testing foundation while leading the web-to-iOS app conversion",
+      "Introduced the backend's first mutation-testing setup to measure test-suite effectiveness and raise code quality",
+      "Turned two ambiguous problem spaces into decision-ready epics: tabled VAD to avoid premature investment; scoped live note generation into 11 gated stories"
+    ],
+  },
+  {
+    title: "Machine Learning Engineer Co-op",
     company: "Pfizer",
     location: "Andover, MA",
     duration: "July - December 2025",
     responsibilities: [
-      "Engineered a spaCy-based Natural Language Processing (NLP) chat assistant with a custom Named Entity Recognition (NER) pipeline from scratch, providing automated insights on experimental data, process documentation, and model optimization strategies for workflows across 5 distinct manufacturing processes",
-      "Developed, automated, and deployed a data cleaning and predictive modeling pipeline using XGBoost, Random Forest, and SVR on 9+ time-series lab datasets (1,000+ datapoints each) for an $11 billion polysaccharide data analysis project",
-      "Implemented SHAP explainability analysis and EconML causal inference to identify highest-impact factors across datasets, ensuring model interpretability and consistency",
-      "Researched and implemented MLflow experiment tracking and Data Version Control (DVC) for reproducible ML workflows; presented proof-of-concept to modeling teams across 4 sites"
+      "Developed and automated a data-cleaning and predictive-modeling pipeline (XGBoost, Random Forest, SVR) across 9+ time-series lab datasets (1,000+ datapoints each) for an $11 billion polysaccharide analysis project",
+      "Applied SHAP explainability and EconML causal inference to identify the highest-impact factors across datasets, ensuring model interpretability and consistency",
+      "Engineered a spaCy NLP chat assistant with a custom NER pipeline for 5 manufacturing processes",
+      "Implemented MLflow experiment tracking and DVC for reproducible workflows; presented the proof-of-concept to modeling teams across 4 sites"
+    ],
+  },
+  {
+    title: "Vice Chair",
+    company: "Northeastern Association for Computing Machinery",
+    location: "Boston, MA",
+    duration: "September 2024 - Present",
+    responsibilities: [
+      "Grew the software branch 200% and secured 3 clients, facilitating communication between clients and student engineers",
+      "Directed two 24-hour hackathons (40+ attendees), coordinating budgeting, sponsorships, and judging across 6+ student organizations and 3 local startups"
+    ],
+  },
+  {
+    title: "Director of Technology",
+    company: "Northeastern Claude Builder Club",
+    location: "Boston, MA",
+    duration: "August 2025 - Present",
+    responsibilities: [
+      "Lead organizer of HACK1984, a 24-hour hackathon that drew 250+ applications for 100 spots and $40K+ in sponsorships ($18K+ cash), coordinating 11 workshops, 9 judges, and 15 student organizations across 3 universities",
+      "Ran demos and workshops with Claude Student Ambassadors to drive adoption of AI development tools on campus"
+    ],
+  },
+  {
+    title: "Co-Founder and Vice President",
+    company: "MedCS Lab",
+    location: "Boston, MA",
+    duration: "May 2025 - Present",
+    responsibilities: [
+      "MedCS Lab is Northeastern's first student-run interdisciplinary lab at the intersection of computer science, data science, and the life sciences. As undergraduates, we noticed that it's often difficult to find research opportunities. Our mission is to conduct transformative research at this intersection, while making opportunities more accessible to all undergraduate students. Currently operating under the Undergraduate Research Club with two projects soon to launch."
     ],
   },
   {
@@ -97,36 +147,6 @@ const experience = [
     responsibilities: [
       "Facilitated 6+ office hours per week, directed project meetings, and proctored labs/exams to assist students with assignments and aid them in understanding data analysis, linear algebra, statistics, and machine learning concepts",
       "Graded 90+ assignments per week, providing useful feedback"
-    ],
-  },
-  {
-    title: "Founding Member and Vice Chair",
-    company: "Northeastern Association for Computing Machinery",
-    location: "Boston, MA",
-    duration: "September 2024 - Present",
-    responsibilities: [
-      "ACM at Northeastern aims to make Computer Science opportunities more accessible to students across Northeastern. The startup branch empowers local startups, and currently has a team of student engineers under AIR Health.",
-      "Directed the planning and execution of two large-scale 24-hour hackathons with 40+ attendees, coordinating budgeting, sponsorships, judging, workshops, and cross-club collaborations across 6+ student organizations and 3 local startups",
-      "Facilitated communications between student software engineers and local startups to develop impactful real-world products"
-    ],
-  },
-  {
-    title: "Director of Operations",
-    company: "Northeastern Claude Builder Club",
-    location: "Boston, MA",
-    duration: "August 2025 - Present",
-    responsibilities: [
-      "Secured Anthropic as a sponsor for two large-scale 24-hour hackathons, negotiated Claude API credit allocations for winners",
-      "Coordinated demos and workshops with Claude Student Ambassadors and student developers to drive adoption and showcase capabilities across the Northeastern developer community"
-    ],
-  },
-  {
-    title: "Co-Founder and Vice President",
-    company: "MedCS Lab",
-    location: "Boston, MA",
-    duration: "May 2025 - Present",
-    responsibilities: [
-      "MedCS Lab is Northeastern's first student-run interdisciplinary lab at the intersection of computer science, data science, and the life sciences. As undergraduates, we noticed that it's often difficult to find research opportunities. Our mission is to conduct transformative research at this intersection, while making opportunities more accessible to all undergraduate students. Currently operating under the Undergraduate Research Club with two projects soon to launch."
     ],
   },
 ];
@@ -146,6 +166,7 @@ export default function Home() {
             <span>Working Paper Nº 04</span>
             <span>Northeastern University</span>
             <span className="hide-sm">Boston, MA</span>
+            <span>Available May 2027</span>
             <span>Rev. {year}</span>
           </div>
 
@@ -169,10 +190,10 @@ export default function Home() {
             <div className="abstract">
               <p className="lede load-in" style={delay(0.9)}>
                 <strong>Full stack developer</strong>, <strong>AI engineer</strong>, and 4th year Computer Science
-                student at Northeastern University.
+                student at Northeastern University. Currently a software engineer co-op at FuzionX, building real-time AI for ICU clinical documentation.
               </p>
               <p className="keywords load-in" style={delay(1.05)}>
-                <span>Keywords</span> machine learning · Bayesian inference · NLP · full-stack · startups
+                <span>Keywords</span> machine learning · LLM systems · Bayesian inference · full-stack · formal verification
               </p>
               <div className="cta-row load-in" style={delay(1.15)}>
                 <a href="#projects" className="btn btn-solid">
@@ -304,7 +325,7 @@ export default function Home() {
               <a href="https://github.com/smyansengupta" target="_blank" rel="noopener noreferrer">
                 GitHub ↗
               </a>
-              <a href="https://www.linkedin.com/in/smyan-sengupta-66871b237/" target="_blank" rel="noopener noreferrer">
+              <a href="https://www.linkedin.com/in/smyan-sengupta" target="_blank" rel="noopener noreferrer">
                 LinkedIn ↗
               </a>
             </nav>
