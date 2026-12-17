@@ -940,6 +940,11 @@ body {
     font-size: 0.875rem;
   }
 
+  /* Icons drawn dark on transparent vanish on the dark card; invert lightness, keep hue. */
+  :root[data-theme="dark"] .chip img[data-tone="dark"] {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
   /* ---------- Contact ---------- */
 
   .contact {

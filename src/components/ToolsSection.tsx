@@ -4,6 +4,7 @@ import SectionHeading from "@/components/SectionHeading";
 interface Tool {
   name: string;
   icon: string;
+  tone?: "dark";
 }
 
 interface ToolGroup {
@@ -32,7 +33,7 @@ const toolGroups: ToolGroup[] = [
       { name: "PyTorch", icon: devicon("pytorch/pytorch-original.svg") },
       { name: "Scikit-learn", icon: devicon("scikitlearn/scikitlearn-original.svg") },
       { name: "NumPy", icon: devicon("numpy/numpy-original.svg") },
-      { name: "Pandas", icon: devicon("pandas/pandas-original.svg") },
+      { name: "Pandas", icon: devicon("pandas/pandas-original.svg"), tone: "dark" },
       { name: "Jupyter", icon: devicon("jupyter/jupyter-original.svg") },
     ],
   },
@@ -40,7 +41,7 @@ const toolGroups: ToolGroup[] = [
     category: "Web & mobile",
     tools: [
       { name: "React", icon: devicon("react/react-original.svg") },
-      { name: "Next.js", icon: devicon("nextjs/nextjs-original.svg") },
+      { name: "Next.js", icon: devicon("nextjs/nextjs-original.svg"), tone: "dark" },
       { name: "TailwindCSS", icon: devicon("tailwindcss/tailwindcss-original.svg") },
       { name: "Node.js", icon: devicon("nodejs/nodejs-original.svg") },
       { name: "FastAPI", icon: devicon("fastapi/fastapi-original.svg") },
@@ -51,7 +52,7 @@ const toolGroups: ToolGroup[] = [
     category: "Data stores",
     tools: [
       { name: "Postgres", icon: devicon("postgresql/postgresql-original.svg") },
-      { name: "Prisma", icon: devicon("prisma/prisma-original.svg") },
+      { name: "Prisma", icon: devicon("prisma/prisma-original.svg"), tone: "dark" },
       { name: "Supabase", icon: devicon("supabase/supabase-original.svg") },
       { name: "MySQL", icon: devicon("mysql/mysql-original.svg") },
       { name: "MongoDB", icon: devicon("mongodb/mongodb-original.svg") },
@@ -61,17 +62,17 @@ const toolGroups: ToolGroup[] = [
   {
     category: "Cloud & testing",
     tools: [
-      { name: "AWS", icon: devicon("amazonwebservices/amazonwebservices-original.svg") },
-      { name: "Vercel", icon: devicon("vercel/vercel-original.svg") },
+      { name: "AWS", icon: devicon("amazonwebservices/amazonwebservices-original.svg"), tone: "dark" },
+      { name: "Vercel", icon: devicon("vercel/vercel-original.svg"), tone: "dark" },
       { name: "Playwright", icon: devicon("playwright/playwright-original.svg") },
-      { name: "Sentry", icon: devicon("sentry/sentry-original.svg") },
+      { name: "Sentry", icon: devicon("sentry/sentry-original.svg"), tone: "dark" },
     ],
   },
   {
     category: "Workbench",
     tools: [
       { name: "Git", icon: devicon("git/git-original.svg") },
-      { name: "GitHub", icon: devicon("github/github-original.svg") },
+      { name: "GitHub", icon: devicon("github/github-original.svg"), tone: "dark" },
       { name: "VS Code", icon: devicon("vscode/vscode-original.svg") },
     ],
   },
@@ -89,7 +90,7 @@ export default function ToolsSection() {
               <ul className="chip-list">
                 {group.tools.map((tool) => (
                   <li key={tool.name} className="chip">
-                    <Image src={tool.icon} alt="" width={18} height={18} unoptimized />
+                    <Image src={tool.icon} alt="" width={18} height={18} data-tone={tool.tone} unoptimized />
                     {tool.name}
                   </li>
                 ))}
