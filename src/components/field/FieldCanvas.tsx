@@ -13,7 +13,7 @@ import {
   nameFontPx,
   sampleName,
 } from "@/lib/field/particles";
-import { shouldIdle } from "@/lib/field/budget";
+import { createLoopGate, shouldIdle } from "@/lib/field/budget";
 import { FOV, HERO_CAM, camPosition, heroUnproject, type CamState } from "@/lib/field/camera";
 import {
   COBALT, CORAL, INK, PAPER, POINTS_FRAG, POINTS_VERT, TERRAIN_FRAG, TERRAIN_VERT,
@@ -81,7 +81,6 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     renderer.setClearColor(PAPER);
 
     let disposed = false;
-    let raf = 0;
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
@@ -268,20 +267,14 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
 
     // Render budget: stop drawing while the tab is hidden, or while the field sits fully dimmed
     // behind the solid lower sections and nothing has scrolled for a second.
+    // The gate's frame id is the only run state: one chain at most, whatever the event order.
     let started = false;
-    let paused = false;
     let lastScroll = performance.now();
-    const pause = () => {
-      if (paused) return;
-      paused = true;
-      cancelAnimationFrame(raf);
-      raf = 0;
-    };
+    const gate = createLoopGate((now) => loop(now), requestAnimationFrame, cancelAnimationFrame);
+    const pause = () => gate.pause();
     const resume = () => {
-      if (!paused || disposed || !started || document.hidden) return;
-      paused = false;
-      last = performance.now(); // no dt jump in uTime after the pause
-      raf = requestAnimationFrame(loop);
+      if (disposed || !started || document.hidden) return;
+      if (gate.resume()) last = performance.now(); // no dt jump in uTime after a pause
     };
     const onScroll = () => {
       lastScroll = performance.now();
@@ -309,7 +302,7 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
       uniforms,
       cam,
       view,
-      running: () => started && !paused,
+      running: () => gate.running(),
       peakScreen(i) {
         const p = peaks[i];
         if (!p) return { x: 0, y: 0, visible: false };
@@ -328,7 +321,6 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
 
     let last = performance.now();
     const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       if (!reduce) uniforms.uTime.value += dt;
@@ -368,9 +360,7 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
       ro.disconnect();
       size();
       buildPoints();
-      last = performance.now();
-      if (document.hidden) paused = true;
-      else raf = requestAnimationFrame(loop);
+      resume(); // stays stopped while hidden; visibilitychange starts it
       if (reduce) uniforms.uEvidence.value = 1;
       else gsap.to(uniforms.uEvidence, { value: 1, duration: 2.2, ease: "expo.out" });
       cbs.current.onReady(handle);
@@ -385,7 +375,7 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     return () => {
       disposed = true;
       ro.disconnect();
-      cancelAnimationFrame(raf);
+      gate.pause();
       removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
       clearTimeout(resizeTimer);

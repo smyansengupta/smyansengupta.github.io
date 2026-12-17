@@ -33,6 +33,9 @@ export default function Home() {
                 student at Northeastern University. Currently a software engineer co-op at FuzionX, building
                 real-time AI for ICU clinical documentation.
               </p>
+              <p className="label hero-keywords">
+                machine learning · LLM systems · Bayesian inference · full-stack · formal verification
+              </p>
             </div>
             <div className="hero-ctas">
               <a href="#projects" className="btn btn-solid">

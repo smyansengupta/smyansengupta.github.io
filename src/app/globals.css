@@ -326,6 +326,13 @@ body {
     color: var(--ink-2);
   }
 
+  .hero-keywords {
+    margin-top: 0.75rem;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+  }
+
   .hero-lede strong {
     font-weight: 500;
     color: var(--ink);
