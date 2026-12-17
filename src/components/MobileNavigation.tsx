@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 import { GITHUB_URL, LINKEDIN_URL, RESUME_URL } from "@/data/links";
 import Arrow from "@/components/Arrow";
+import SMark from "@/components/SMark";
 
 const sections = [
   { href: "#about", label: "About" },
@@ -46,6 +47,7 @@ export default function MobileNavigation() {
       <nav className="topbar" aria-label="Main">
         <div className="wrap topbar-inner">
           <a href="#" className="brand" onClick={closeMenu}>
+            <SMark className="brand-mark" />
             Smyan Sengupta
           </a>
 

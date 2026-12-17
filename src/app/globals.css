@@ -255,9 +255,19 @@ body {
   }
 
   .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
     font-weight: 800;
     font-size: 1.05rem;
     letter-spacing: -0.02em;
+  }
+
+  /* Cropped to the tile, so 1.3em sits a touch taller than the cap height, like an app icon beside a name. */
+  .brand-mark {
+    width: 1.3em;
+    height: 1.3em;
+    flex-shrink: 0;
   }
 
   .nav-links {
