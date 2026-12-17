@@ -54,7 +54,7 @@ const toolGroups: ToolGroup[] = [
       { name: "Postgres", icon: devicon("postgresql/postgresql-original.svg") },
       { name: "Prisma", icon: devicon("prisma/prisma-original.svg"), tone: "dark" },
       { name: "Supabase", icon: devicon("supabase/supabase-original.svg") },
-      { name: "MySQL", icon: devicon("mysql/mysql-original.svg") },
+      { name: "MySQL", icon: devicon("mysql/mysql-original.svg"), tone: "dark" },
       { name: "MongoDB", icon: devicon("mongodb/mongodb-original.svg") },
       { name: "Firebase", icon: devicon("firebase/firebase-plain.svg") },
     ],

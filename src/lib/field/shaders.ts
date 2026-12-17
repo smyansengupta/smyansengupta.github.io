@@ -126,6 +126,20 @@ float lines(float v) {
   return 1.0 - clamp(abs(fract(v - 0.5) - 0.5) / (w * 1.1), 0.0, 1.0);
 }
 
+// These mixes run in linear light, where a light line on dark paper reads far heavier than
+// the same weight of dark line on light paper. When ink is the lighter color (dark theme,
+// whose paper and ink are light's swapped), return the weight whose gamma-encoded result
+// mirrors what light draws at weight t. Identity in light, so light is pixel-identical.
+float inkW(float t) {
+  float a = dot(uInk, vec3(1.0)) / 3.0;
+  float b = dot(uPaper, vec3(1.0)) / 3.0;
+  if (a <= b) return t;
+  float g = 1.0 / 2.2;
+  float lightOut = pow(mix(a, b, clamp(t, 0.0, 1.0)), g);
+  float mirrored = pow(a, g) + pow(b, g) - lightOut;
+  return clamp((pow(max(mirrored, 0.0), 2.2) - b) / (a - b), 0.0, 1.0);
+}
+
 void main() {
   float minor = lines(vH * 4.5);
   float major = lines(vH * 4.5 / 5.0);
@@ -140,9 +154,12 @@ void main() {
   }
   vec3 base = mix(uPaper, mix(uPaper, uRise, 0.9), smoothstep(0.0, 2.6, vH));
   vec3 col = base;
-  col = mix(col, mix(uInk, uCoral, sel), minor * mix(0.28, 0.6, sel));
-  col = mix(col, mix(uInk, uCoral, sel), major * 0.85);
-  col = mix(uPaper, col, fade * uLand * (1.0 - uDim));
+  // The coral peak keeps its linear weights so the selection still pops in dark.
+  float wMinor = minor * mix(0.28, 0.6, sel);
+  float wMajor = major * 0.85;
+  col = mix(col, mix(uInk, uCoral, sel), mix(inkW(wMinor), wMinor, sel));
+  col = mix(col, mix(uInk, uCoral, sel), mix(inkW(wMajor), wMajor, sel));
+  col = mix(uPaper, col, inkW(fade * uLand * (1.0 - uDim)));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }
