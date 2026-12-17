@@ -7,6 +7,8 @@ export type CamState = { th: number; ph: number; r: number; tx: number; ty: numb
 
 export const FOV = 38;
 export const HERO_CAM: CamState = { th: 0, ph: 0, r: 12, tx: 0, ty: 3, tz: 0 };
+/** Landed-terrain framing at the end of the fall (ph is elevation, so 0.62 rad ~ 35 deg above level). */
+export const OVERVIEW_CAM: CamState = { th: 0.55, ph: 0.62, r: 15, tx: 0, ty: 0.4, tz: 0 };
 
 export function camPosition(c: CamState): [number, number, number] {
   const cp = Math.cos(c.ph);

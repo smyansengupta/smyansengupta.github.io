@@ -7,6 +7,7 @@ import ScrollDownButton from "@/components/ScrollDownButton";
 import ContactForm from "@/components/ContactForm";
 import MobileNavigation from "@/components/MobileNavigation";
 import FieldBackground from "@/components/field/FieldCanvasLazy";
+import FieldScroll from "@/components/field/FieldScroll";
 import SectionHeading from "@/components/SectionHeading";
 import PosteriorFigure from "@/components/PosteriorFigure";
 import { projects } from "@/data/projects";
@@ -20,6 +21,7 @@ export default function Home() {
   return (
     <div className="page">
       <FieldBackground />
+      <FieldScroll />
       <MobileNavigation />
 
       <main className="wrap">
@@ -90,46 +92,48 @@ export default function Home() {
           <PosteriorFigure />
         </header>
 
-        <section id="about" className="section">
-          <SectionHeading number="01" title="About" emphasis="the author" />
-          <div className="about-grid">
-            <div className="prose">
-              <p className="dropcap">
-                I&apos;m a 4th year Computer Science student at{" "}
-                <a
-                  href="https://www.northeastern.edu/"
-                  className="ink-link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Northeastern University
-                </a>
-                . I&apos;m highly driven by the applications of AI and ML to make a real-world impact, and I&apos;m passionate about using software and AI solutions to help early-stage startups grow.
-              </p>
-              <p>
-                I have comprehensive experience with Python, including NumPy, Pandas, Scikit-learn, XGBoost, Keras, and PyTorch. I have also worked extensively with Java, React/Next.js, Flutter, and SQL. I&apos;m currently exploring areas of ML including deep learning and Bayesian models. Check out some of my <a href="#projects" className="ink-link">projects</a> below!
-              </p>
-              <p>
-                In my free time, I enjoy traveling, plane spotting, hitting the gym, and going for bike rides. Feel free to <a href="#contact" className="ink-link">reach out</a> if you&apos;d like to connect or collaborate!
-              </p>
+        <section id="fall" style={{ minHeight: "150vh" }}>
+          <section id="about" className="section">
+            <SectionHeading number="01" title="About" emphasis="the author" />
+            <div className="about-grid">
+              <div className="prose">
+                <p className="dropcap">
+                  I&apos;m a 4th year Computer Science student at{" "}
+                  <a
+                    href="https://www.northeastern.edu/"
+                    className="ink-link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Northeastern University
+                  </a>
+                  . I&apos;m highly driven by the applications of AI and ML to make a real-world impact, and I&apos;m passionate about using software and AI solutions to help early-stage startups grow.
+                </p>
+                <p>
+                  I have comprehensive experience with Python, including NumPy, Pandas, Scikit-learn, XGBoost, Keras, and PyTorch. I have also worked extensively with Java, React/Next.js, Flutter, and SQL. I&apos;m currently exploring areas of ML including deep learning and Bayesian models. Check out some of my <a href="#projects" className="ink-link">projects</a> below!
+                </p>
+                <p>
+                  In my free time, I enjoy traveling, plane spotting, hitting the gym, and going for bike rides. Feel free to <a href="#contact" className="ink-link">reach out</a> if you&apos;d like to connect or collaborate!
+                </p>
+              </div>
+              <aside className="sidenote reveal" aria-label="At a glance">
+                <dl>
+                  <div>
+                    <dt>Based in</dt>
+                    <dd>Boston, MA</dd>
+                  </div>
+                  <div>
+                    <dt>Exploring</dt>
+                    <dd>Deep learning &amp; Bayesian models</dd>
+                  </div>
+                  <div>
+                    <dt>Off the clock</dt>
+                    <dd>Travel, plane spotting, the gym &amp; long bike rides</dd>
+                  </div>
+                </dl>
+              </aside>
             </div>
-            <aside className="sidenote reveal" aria-label="At a glance">
-              <dl>
-                <div>
-                  <dt>Based in</dt>
-                  <dd>Boston, MA</dd>
-                </div>
-                <div>
-                  <dt>Exploring</dt>
-                  <dd>Deep learning &amp; Bayesian models</dd>
-                </div>
-                <div>
-                  <dt>Off the clock</dt>
-                  <dd>Travel, plane spotting, the gym &amp; long bike rides</dd>
-                </div>
-              </dl>
-            </aside>
-          </div>
+          </section>
         </section>
 
         <section id="projects" className="section">
