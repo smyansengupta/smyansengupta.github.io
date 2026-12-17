@@ -4,11 +4,6 @@ import { FALL_SPAN, FALL_STAGGER } from "./particles";
 /** GLSL float literal. */
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
-export const PAPER = "#eceef4";
-export const INK = "#141a3a";
-export const COBALT = "#2447ff";
-export const CORAL = "#ff5236";
-
 /**
  * Repel radius (CSS px) and push factor (fraction of the gap to the rim, eased by
  * falloff), then shockwave radius / push (CSS px) / duration (s).
@@ -86,13 +81,14 @@ void main() {
 
 export const POINTS_FRAG = /* glsl */ `
 uniform float uDim;
+uniform float uPointAlpha;
 varying vec3 vCol;
 void main() {
   // Round, soft-edged points: discard outside the inscribed circle, fade the rim.
   float d = length(gl_PointCoord - 0.5);
   if (d > 0.5) discard;
   float a = 1.0 - smoothstep(0.28, 0.5, d);
-  gl_FragColor = vec4(vCol, (1.0 - uDim) * a);
+  gl_FragColor = vec4(vCol, uPointAlpha * (1.0 - uDim) * a);
   #include <colorspace_fragment>
 }
 `;
@@ -118,6 +114,7 @@ uniform vec4 uPeaks[${MAX_PEAKS}];
 uniform vec3 uPaper;
 uniform vec3 uInk;
 uniform vec3 uCoral;
+uniform vec3 uRise;
 uniform float uSel;
 uniform float uLand;
 uniform float uDim;
@@ -141,7 +138,7 @@ void main() {
       sel = 1.0 - smoothstep(pk.w * 1.1, pk.w * 2.2, length(vP - pk.xy));
     }
   }
-  vec3 base = mix(uPaper, mix(uPaper, vec3(0.86, 0.88, 0.97), 0.9), smoothstep(0.0, 2.6, vH));
+  vec3 base = mix(uPaper, mix(uPaper, uRise, 0.9), smoothstep(0.0, 2.6, vH));
   vec3 col = base;
   col = mix(col, mix(uInk, uCoral, sel), minor * mix(0.28, 0.6, sel));
   col = mix(col, mix(uInk, uCoral, sel), major * 0.85);

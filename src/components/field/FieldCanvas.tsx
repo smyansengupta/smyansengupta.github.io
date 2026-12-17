@@ -17,9 +17,8 @@ import { createLoopGate, shouldIdle } from "@/lib/field/budget";
 import {
   FOV, HERO_CAM, camPosition, composeCam, heroUnproject, stepOrbit, type CamState,
 } from "@/lib/field/camera";
-import {
-  COBALT, CORAL, INK, PAPER, POINTS_FRAG, POINTS_VERT, TERRAIN_FRAG, TERRAIN_VERT,
-} from "@/lib/field/shaders";
+import { POINTS_FRAG, POINTS_VERT, TERRAIN_FRAG, TERRAIN_VERT } from "@/lib/field/shaders";
+import { PALETTES, type Theme } from "@/lib/theme";
 
 type U<T> = { value: T };
 export type FieldHandle = {
@@ -40,7 +39,7 @@ export type FieldHandle = {
   peakScreen(i: number): { x: number; y: number; visible: boolean };
   setOrbitEnabled(on: boolean): void;
   /** Read-only diagnostics (tests / devtools): current orbit offset and whether the terrain is drawn. */
-  stats(): { orbitDth: number; terrainVisible: boolean };
+  stats(): { orbitDth: number; terrainVisible: boolean; theme: Theme; clear: string };
 };
 
 type Props = { onReady: (h: FieldHandle) => void; onWebGLFail: () => void };
@@ -82,7 +81,6 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
       return;
     }
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2));
-    renderer.setClearColor(PAPER);
 
     let disposed = false;
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -109,11 +107,30 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
       uShock: { value: new THREE.Vector3(0, 0, -100) },
       uRes: { value: new THREE.Vector2(1, 1) },
       uDpr: { value: renderer.getPixelRatio() },
-      uPaper: { value: new THREE.Color(PAPER) },
-      uInk: { value: new THREE.Color(INK) },
-      uCobalt: { value: new THREE.Color(COBALT) },
-      uCoral: { value: new THREE.Color(CORAL) },
+      uPaper: { value: new THREE.Color() },
+      uInk: { value: new THREE.Color() },
+      uCobalt: { value: new THREE.Color() },
+      uCoral: { value: new THREE.Color() },
+      uRise: { value: new THREE.Color() },
+      uPointAlpha: { value: 1 },
     };
+
+    // Palette follows <html data-theme>: uniforms + clear color, no scene rebuild.
+    let theme: Theme = "light";
+    const clearTmp = new THREE.Color();
+    const readTheme = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    const applyPalette = (t: Theme) => {
+      const p = PALETTES[t];
+      theme = t;
+      shared.uPaper.value.set(p.paper);
+      shared.uInk.value.set(p.ink);
+      shared.uCobalt.value.set(p.cobalt);
+      shared.uCoral.value.set(p.coral);
+      shared.uRise.value.set(p.rise);
+      shared.uPointAlpha.value = p.pointAlpha;
+      renderer.setClearColor(p.paper);
+    };
+    applyPalette(readTheme());
 
     // Terrain: drawn first, never occludes the points.
     const terrainGeo = new THREE.PlaneGeometry(16, 16, 240, 240);
@@ -296,6 +313,14 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
       }
     };
     addEventListener("scroll", onScroll, { passive: true });
+    const onTheme = () => {
+      applyPalette(readTheme());
+      if (!started) return;
+      renderer.render(scene, camera); // synchronous: the view-transition snapshot is already new
+      onScroll(); // wake an idle loop for one budgeted second
+    };
+    const themeObserver = new MutationObserver(onTheme);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     document.addEventListener("visibilitychange", onVisibility);
 
     const applyCamera = () => {
@@ -318,7 +343,12 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
         const visible = v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1;
         return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, visible };
       },
-      stats: () => ({ orbitDth: orbit.dth, terrainVisible: terrain.visible }),
+      stats: () => ({
+        orbitDth: orbit.dth,
+        terrainVisible: terrain.visible,
+        theme,
+        clear: "#" + renderer.getClearColor(clearTmp).getHexString(),
+      }),
       setOrbitEnabled(on) {
         orbit.on = on;
         if (!on) {
@@ -389,6 +419,7 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     return () => {
       disposed = true;
       ro.disconnect();
+      themeObserver.disconnect();
       gate.pause();
       removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
