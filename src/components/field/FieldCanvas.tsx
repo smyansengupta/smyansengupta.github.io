@@ -14,7 +14,9 @@ import {
   sampleName,
 } from "@/lib/field/particles";
 import { createLoopGate, shouldIdle } from "@/lib/field/budget";
-import { FOV, HERO_CAM, camPosition, heroUnproject, type CamState } from "@/lib/field/camera";
+import {
+  FOV, HERO_CAM, camPosition, composeCam, heroUnproject, stepOrbit, type CamState,
+} from "@/lib/field/camera";
 import {
   COBALT, CORAL, INK, PAPER, POINTS_FRAG, POINTS_VERT, TERRAIN_FRAG, TERRAIN_VERT,
 } from "@/lib/field/shaders";
@@ -37,6 +39,8 @@ export type FieldHandle = {
   running(): boolean;
   peakScreen(i: number): { x: number; y: number; visible: boolean };
   setOrbitEnabled(on: boolean): void;
+  /** Read-only diagnostics (tests / devtools): current orbit offset and whether the terrain is drawn. */
+  stats(): { orbitDth: number; terrainVisible: boolean };
 };
 
 type Props = { onReady: (h: FieldHandle) => void; onWebGLFail: () => void };
@@ -119,6 +123,7 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     });
     const terrain = new THREE.Mesh(terrainGeo, terrainMat);
     terrain.renderOrder = 0;
+    terrain.visible = false; // the loop shows it once the scene starts landing
     scene.add(terrain);
 
     const pointsGeo = new THREE.BufferGeometry();
@@ -244,8 +249,10 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
         orbit.lastX = e.clientX;
       }
     };
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
       orbit.drag = false;
+      // Touch/pen have no hover: once lifted (or cancelled), stop repelling at the last point.
+      if (e.pointerType !== "mouse") mouseOn = 0;
     };
     const onLeave = () => {
       mouseOn = 0;
@@ -261,6 +268,7 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     addEventListener("pointermove", onMove);
     addEventListener("pointerdown", onDown);
     addEventListener("pointerup", onUp);
+    addEventListener("pointercancel", onUp);
     addEventListener("blur", onLeave);
     document.documentElement.addEventListener("pointerleave", onLeave);
     addEventListener("resize", onResize);
@@ -291,7 +299,7 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     document.addEventListener("visibilitychange", onVisibility);
 
     const applyCamera = () => {
-      const c = { ...cam, th: cam.th + orbit.dth };
+      const c = composeCam(cam, orbit.dth, uniforms.uLand.value);
       camera.position.set(...camPosition(c));
       camera.lookAt(c.tx, c.ty, c.tz);
       camera.updateMatrixWorld();
@@ -310,6 +318,7 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
         const visible = v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1;
         return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, visible };
       },
+      stats: () => ({ orbitDth: orbit.dth, terrainVisible: terrain.visible }),
       setOrbitEnabled(on) {
         orbit.on = on;
         if (!on) {
@@ -321,18 +330,23 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
 
     let last = performance.now();
     const loop = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.05);
+      const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
       last = now;
       if (!reduce) uniforms.uTime.value += dt;
       const m = uniforms.uMouse.value;
       m.x += (mouseTarget.x - m.x) * 0.25;
       m.y += (mouseTarget.y - m.y) * 0.25;
       m.z += (mouseOn - m.z) * 0.1;
-      if (orbit.on && !orbit.drag && uniforms.uLand.value > 0.5) {
-        orbit.dth += orbit.vel;
-        orbit.vel *= 0.94;
-        if (!reduce && uniforms.uSel.value < 0) orbit.dth += 0.0009;
+      const land = uniforms.uLand.value;
+      if (orbit.on && !orbit.drag && land > 0.5) {
+        stepOrbit(orbit, dt, !reduce && uniforms.uSel.value < 0);
+      } else if (land <= 1e-4 && !orbit.drag) {
+        // Back at the hero: the offset no longer shows (composeCam scales it by uLand), so drop it.
+        orbit.dth = 0;
+        orbit.vel = 0;
       }
+      // Skip the terrain while it can't be seen (before landing, or fully dimmed).
+      terrain.visible = land > 0.001 && uniforms.uDim.value < 0.999;
       applyCamera();
       applyZoom();
       applyView();
@@ -383,6 +397,7 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerdown", onDown);
       removeEventListener("pointerup", onUp);
+      removeEventListener("pointercancel", onUp);
       removeEventListener("blur", onLeave);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       removeEventListener("resize", onResize);

@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import * as THREE from "three";
-import { FOV, HERO_CAM, OVERVIEW_CAM, camPosition, focusCam, heroUnproject } from "./camera";
+import {
+  FOV, HERO_CAM, ORBIT_AUTO_RATE, ORBIT_DECAY, OVERVIEW_CAM, camPosition, composeCam, focusCam, heroUnproject, stepOrbit,
+} from "./camera";
 
 describe("camPosition", () => {
   it("hero framing is level, r in front of the target on +z", () => {
@@ -59,5 +61,45 @@ describe("focusCam", () => {
     const cur = { ...OVERVIEW_CAM };
     focusCam({ x: 1, z: 1, a: 1, g: 1 }, cur);
     expect(cur).toEqual(OVERVIEW_CAM);
+  });
+});
+
+describe("composeCam", () => {
+  it("ignores the orbit offset at the hero (land 0), so the name reads straight on", () => {
+    const c = composeCam(HERO_CAM, 2.7, 0);
+    expect(c).toEqual(HERO_CAM);
+    expect(camPosition(c)[0]).toBeCloseTo(0);
+  });
+  it("applies the full offset once landed and scales it in between", () => {
+    expect(composeCam(OVERVIEW_CAM, 1, 1).th).toBeCloseTo(OVERVIEW_CAM.th + 1);
+    expect(composeCam(OVERVIEW_CAM, 1, 0.5).th).toBeCloseTo(OVERVIEW_CAM.th + 0.5);
+  });
+  it("does not mutate the input", () => {
+    const cur = { ...OVERVIEW_CAM };
+    composeCam(cur, 1, 1);
+    expect(cur).toEqual(OVERVIEW_CAM);
+  });
+});
+
+describe("stepOrbit", () => {
+  it("matches the old per-frame update at 60 Hz", () => {
+    const o = { dth: 0, vel: 0.1 };
+    stepOrbit(o, 1 / 60, true);
+    expect(o.dth).toBeCloseTo(0.1 + ORBIT_AUTO_RATE / 60);
+    expect(o.vel).toBeCloseTo(0.1 * ORBIT_DECAY);
+  });
+  it("is frame-rate independent: 120 Hz spins no faster than 60 Hz", () => {
+    const a = { dth: 0, vel: 0.05 };
+    const b = { dth: 0, vel: 0.05 };
+    for (let i = 0; i < 60; i++) stepOrbit(a, 1 / 60, true);
+    for (let i = 0; i < 120; i++) stepOrbit(b, 1 / 120, true);
+    expect(b.dth).toBeCloseTo(a.dth, 6);
+    expect(b.vel).toBeCloseTo(a.vel, 6);
+  });
+  it("does nothing for dt <= 0", () => {
+    const o = { dth: 1, vel: 0.2 };
+    stepOrbit(o, 0, true);
+    stepOrbit(o, -1, true);
+    expect(o).toEqual({ dth: 1, vel: 0.2 });
   });
 });

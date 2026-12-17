@@ -40,6 +40,32 @@ export function heroUnproject(
   return [cam.tx + nx * halfH * (w / h), cam.ty + ny * halfH];
 }
 
+/**
+ * The rendered camera: the user's orbit offset (dth) applies only as far as the scene has
+ * landed, so it unwinds during the reverse scrub and the hero framing (land 0) is never rotated.
+ */
+export function composeCam(cam: CamState, dth: number, land: number): CamState {
+  return { ...cam, th: cam.th + dth * land };
+}
+
+/** Auto-rotate speed (rad/s) and inertia decay per 1/60 s of the landed-terrain orbit. */
+export const ORBIT_AUTO_RATE = 0.054;
+export const ORBIT_DECAY = 0.94;
+
+/**
+ * Advances the orbit's inertia (vel, in rad per 1/60 s) and auto-rotate by dt seconds,
+ * frame-rate independent: two 120 Hz steps match one 60 Hz step.
+ */
+export function stepOrbit(o: { dth: number; vel: number }, dt: number, auto: boolean): void {
+  const frames = Math.max(0, dt) * 60;
+  if (frames === 0) return;
+  // Geometric inertia summed over `frames` 60 Hz frames (exact for whole frames).
+  const decay = ORBIT_DECAY ** frames;
+  o.dth += (o.vel * (1 - decay)) / (1 - ORBIT_DECAY);
+  o.vel *= decay;
+  if (auto) o.dth += ORBIT_AUTO_RATE * dt;
+}
+
 /** Framing for a focused project peak: target on its summit (screen centre before any view shift), closer and higher; th kept. */
 export function focusCam(peak: Peak, current: CamState): CamState {
   return { th: current.th, ph: 0.79, r: 8.5, tx: peak.x, ty: peak.a, tz: peak.z };

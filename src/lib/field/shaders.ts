@@ -133,11 +133,12 @@ void main() {
   float minor = lines(vH * 4.5);
   float major = lines(vH * 4.5 / 5.0);
   float fade = smoothstep(7.4, 4.9, length(vP));
+  // Selected peak by direct index (GLSL ES 3.00 allows dynamic uniform-array indexing).
   float sel = 0.0;
-  for (int i = 0; i < ${MAX_PEAKS}; i++) {
-    if (float(i) == uSel && uPeaks[i].w > 0.0) {
-      float d = length(vP - uPeaks[i].xy);
-      sel = 1.0 - smoothstep(uPeaks[i].w * 1.1, uPeaks[i].w * 2.2, d);
+  if (uSel >= 0.0 && uSel < ${f(MAX_PEAKS)}) {
+    vec4 pk = uPeaks[int(uSel + 0.5)];
+    if (pk.w > 0.0) {
+      sel = 1.0 - smoothstep(pk.w * 1.1, pk.w * 2.2, length(vP - pk.xy));
     }
   }
   vec3 base = mix(uPaper, mix(uPaper, vec3(0.86, 0.88, 0.97), 0.9), smoothstep(0.0, 2.6, vH));
