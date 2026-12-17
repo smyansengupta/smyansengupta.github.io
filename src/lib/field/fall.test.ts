@@ -8,7 +8,9 @@ function setup() {
     uFall: { value: -1 },
     uLand: { value: -1 },
     cam: { ...HERO_CAM, th: 9 } as CamState,
-    hero: { autoAlpha: 0.5 }, // plain object: gsap tweens the prop itself (CSSPlugin maps it on DOM)
+    // Plain objects: gsap tweens the prop itself (CSSPlugin maps it on DOM).
+    heroText: { opacity: 0.5 },
+    heroLinks: { autoAlpha: 0.5 },
   };
   const tl = addFallTweens(gsap.timeline({ paused: true }), t);
   return { t, tl };
@@ -23,13 +25,15 @@ describe("addFallTweens", () => {
     tl.progress(0.5).progress(0);
     expect(t.uFall.value).toBe(0);
     expect(t.uLand.value).toBe(0);
-    expect(t.hero.autoAlpha).toBe(1);
+    expect(t.heroText.opacity).toBe(1);
+    expect(t.heroLinks.autoAlpha).toBe(1);
     expect(t.cam).toMatchObject(HERO_CAM);
   });
   it("hits the segment breakpoints", () => {
     const { t, tl } = setup();
     tl.progress(0.15);
-    expect(t.hero.autoAlpha).toBeCloseTo(0);
+    expect(t.heroText.opacity).toBeCloseTo(0);
+    expect(t.heroLinks.autoAlpha).toBeCloseTo(0);
     tl.progress(0.375);
     expect(t.uFall.value).toBeCloseTo(0.5);
     expect(t.uLand.value).toBe(0);
@@ -55,5 +59,13 @@ describe("addFallTweens", () => {
     expect(t.uFall.value).toBeCloseTo(a.f);
     expect(t.uLand.value).toBeCloseTo(a.l);
     expect(t.cam.ph).toBeCloseTo(a.ph);
+  });
+  it("fades the hero text by opacity only (never visibility), so it stays in the a11y tree", () => {
+    const { t, tl } = setup();
+    tl.progress(1);
+    expect(t.heroText.opacity).toBe(0);
+    expect(t.heroText).not.toHaveProperty("autoAlpha");
+    expect(t.heroText).not.toHaveProperty("visibility");
+    expect(t.heroLinks.autoAlpha).toBe(0);
   });
 });

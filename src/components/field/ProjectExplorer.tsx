@@ -104,16 +104,23 @@ export default function ProjectExplorer() {
   // Keep the focused summit (the camera target, at screen centre) in the open area beside the
   // card: left of a side card, or above a bottom sheet, and below the heading row.
   // Layout offsets (offsetLeft/Top) ignore the card's entrance transform.
+  // Re-run on resize too: the card's layout (side card vs sheet) and the viewport both change.
   useLayoutEffect(() => {
     if (sel < 0) return;
-    const card = document.querySelector<HTMLElement>(".explorer-card");
-    if (!card) return;
-    const top = topRef.current?.getBoundingClientRect().bottom ?? 0;
-    const sheet = card.offsetWidth > innerWidth * 0.6;
-    const bottom = sheet ? card.offsetTop : (pillsRef.current?.getBoundingClientRect().top ?? innerHeight);
-    const y = innerHeight / 2 - (top + bottom) / 2;
-    const x = sheet ? 0 : Math.max(0, (innerWidth - card.offsetLeft) / 2);
-    setView(x, y, false, viewTween);
+    const layout = (instant: boolean) => {
+      const card = document.querySelector<HTMLElement>(".explorer-card");
+      if (!card) return;
+      const top = topRef.current?.getBoundingClientRect().bottom ?? 0;
+      const sheet = card.offsetWidth > innerWidth * 0.6;
+      const bottom = sheet ? card.offsetTop : (pillsRef.current?.getBoundingClientRect().top ?? innerHeight);
+      const y = innerHeight / 2 - (top + bottom) / 2;
+      const x = sheet ? 0 : Math.max(0, (innerWidth - card.offsetLeft) / 2);
+      setView(x, y, instant, viewTween);
+    };
+    layout(false);
+    const onResize = () => layout(true);
+    addEventListener("resize", onResize);
+    return () => removeEventListener("resize", onResize);
   }, [sel]);
 
   // Focus moves to the card title whenever a project opens or changes.
@@ -245,7 +252,8 @@ export default function ProjectExplorer() {
         ))}
       </nav>
 
-      <div className={`explorer-pins${inView && handle ? " on" : ""}`}>
+      {/* Pins are a pointer affordance only: the pills are the keyboard / screen-reader route. */}
+      <div className={`explorer-pins${inView && handle ? " on" : ""}`} aria-hidden="true">
         {projects.map((p, i) => (
           <button
             key={p.title}
@@ -254,11 +262,11 @@ export default function ProjectExplorer() {
             }}
             type="button"
             className={`explorer-pin${sel === i ? " on" : ""}`}
-            aria-label={`Open ${p.title}`}
+            tabIndex={-1}
             onClick={(e) => focus(i, e.currentTarget)}
           >
-            <i aria-hidden="true" />
-            <span aria-hidden="true">{p.title}</span>
+            <i />
+            <span>{p.title}</span>
           </button>
         ))}
       </div>
@@ -276,6 +284,7 @@ export default function ProjectExplorer() {
         />
       )}
 
+      {/* Full text for screen readers; its links are out of the tab order (no invisible focus stops). */}
       <ul className="sr-only" aria-label="All projects">
         {projects.map((p) => (
           <li key={p.title}>
@@ -287,7 +296,7 @@ export default function ProjectExplorer() {
             <ul>
               {p.links.map((l) => (
                 <li key={l.label}>
-                  <ProjectLink link={l} />
+                  <ProjectLink link={l} tabIndex={-1} />
                 </li>
               ))}
             </ul>

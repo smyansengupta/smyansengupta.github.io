@@ -368,6 +368,11 @@ body {
     min-height: 150vh;
   }
 
+  /* No WebGL (the h1 is the static name): nothing falls, so no tall runway. */
+  .page:has(.hero-name.is-static) .fall {
+    min-height: 0;
+  }
+
   .fall-inner {
     padding-block: clamp(5rem, 14vh, 9rem);
   }
@@ -426,6 +431,8 @@ body {
 
   /* A compact heading row, so the peaks below it keep their pins. */
   .explorer-top {
+    -webkit-user-select: none;
+    user-select: none; /* drags here orbit the terrain; don't also select the heading */
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;

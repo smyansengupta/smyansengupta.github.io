@@ -10,7 +10,18 @@ export const FALL_SEGMENTS = {
 } as const satisfies Record<string, readonly [number, number]>;
 
 type Val = { value: number };
-export type FallTargets = { uFall: Val; uLand: Val; cam: CamState; hero?: object | null };
+/**
+ * heroText fades by opacity only, so the lede stays in the accessibility tree; heroLinks fade by
+ * autoAlpha (visibility:hidden at 0) so faded links can't be clicked or tabbed to. The h1 is in
+ * neither: it must stay exposed at every scroll position.
+ */
+export type FallTargets = {
+  uFall: Val;
+  uLand: Val;
+  cam: CamState;
+  heroText?: object | null;
+  heroLinks?: object | null;
+};
 
 const span = ([a, b]: readonly [number, number]) => ({ at: a, duration: b - a });
 
@@ -28,7 +39,8 @@ export function addFallTweens(tl: Timeline, t: FallTargets): Timeline {
   tl.fromTo(t.uFall, { value: 0 }, { value: 1, duration: f.duration, ease: "none" }, f.at)
     .fromTo(t.uLand, { value: 0 }, { value: 1, duration: l.duration, ease: "none" }, l.at)
     .fromTo(t.cam, { ...HERO_CAM }, { ...OVERVIEW_CAM, duration: c.duration, ease: "sine.inOut" }, c.at);
-  // autoAlpha: also visibility:hidden at 0, so the faded hero's links can't be clicked or tabbed to.
-  if (t.hero) tl.fromTo(t.hero, { autoAlpha: 1 }, { autoAlpha: 0, duration: h.duration, ease: "none" }, h.at);
+  const fade = { duration: h.duration, ease: "none" };
+  if (t.heroText) tl.fromTo(t.heroText, { opacity: 1 }, { opacity: 0, ...fade }, h.at);
+  if (t.heroLinks) tl.fromTo(t.heroLinks, { autoAlpha: 1 }, { autoAlpha: 0, ...fade }, h.at);
   return tl;
 }

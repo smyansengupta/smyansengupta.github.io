@@ -14,10 +14,10 @@ type Props = {
 };
 
 /** In-page (#) links scroll normally; anything else opens in a new tab. */
-export function ProjectLink({ link, arrow = false }: { link: Link; arrow?: boolean }) {
-  if (link.url.startsWith("#")) return <a href={link.url}>{link.label}</a>;
+export function ProjectLink({ link, arrow = false, tabIndex }: { link: Link; arrow?: boolean; tabIndex?: number }) {
+  if (link.url.startsWith("#")) return <a href={link.url} tabIndex={tabIndex}>{link.label}</a>;
   return (
-    <a href={link.url} target="_blank" rel="noopener noreferrer">
+    <a href={link.url} target="_blank" rel="noopener noreferrer" tabIndex={tabIndex}>
       {link.label}
       {arrow && <span aria-hidden="true"> ↗</span>}
     </a>

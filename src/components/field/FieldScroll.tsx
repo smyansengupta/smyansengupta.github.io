@@ -56,6 +56,9 @@ export default function FieldScroll() {
       if (!fall || !exp) return;
       const { uniforms: u, cam } = handle;
       const hero = document.querySelector<HTMLElement>(".hero");
+      // Fade only the visible hero foot: the sr-only h1 stays in the accessibility tree.
+      const heroText = document.querySelector<HTMLElement>(".hero-text");
+      const heroLinks = document.querySelector<HTMLElement>(".hero-ctas");
 
       // Deep link (/#projects): settle on the anchor before the triggers measure, so they
       // start at the right progress instead of scrubbing there. Chrome's own fragment
@@ -99,7 +102,7 @@ export default function FieldScroll() {
               scrub: 0.6,
             },
           });
-          addFallTweens(tl, { uFall: u.uFall, uLand: u.uLand, cam, hero });
+          addFallTweens(tl, { uFall: u.uFall, uLand: u.uLand, cam, heroText, heroLinks });
           if (tl.scrollTrigger) scrubbed.push(tl.scrollTrigger);
 
           const dim = gsap.fromTo(
