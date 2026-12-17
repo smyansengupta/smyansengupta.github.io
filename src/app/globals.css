@@ -493,8 +493,33 @@ body {
     background: var(--paper);
   }
 
-  .mobile-menu[hidden] {
-    display: none;
+  /* Drop-down sheet, timed to the kebab <-> X morph (0.3s ease-in-out) so icon and sheet move as one. The sheet
+     unrolls from under the top bar (clip-path, no layout) while its contents drop the last 0.75rem into place;
+     closing runs the same path back up. Transitions, not keyframes, so a quick re-tap retargets mid-way.
+     Visibility flips immediately on open and only after the clip finishes on close. */
+  .mobile-menu {
+    visibility: hidden;
+    clip-path: inset(0 0 100% 0);
+    transition:
+      clip-path 0.3s var(--ease-in-out),
+      visibility 0s linear 0.3s;
+  }
+
+  .mobile-menu.is-open {
+    visibility: visible;
+    clip-path: inset(0 0 0 0);
+    transition:
+      clip-path 0.3s var(--ease-in-out),
+      visibility 0s linear 0s;
+  }
+
+  .mobile-menu > .wrap {
+    transform: translateY(-0.75rem);
+    transition: transform 0.3s var(--ease-in-out);
+  }
+
+  .mobile-menu.is-open > .wrap {
+    transform: translateY(0);
   }
 
   .mobile-menu-sections a {
@@ -1040,7 +1065,7 @@ body {
 
   .explorer-card-meta {
     display: flex;
-    justify-content: space-between;
+    align-items: center;
     gap: 1rem;
     font-family: var(--mono);
     font-size: 0.72rem;
@@ -1113,25 +1138,36 @@ body {
     color: var(--paper);
   }
 
-  /* Borderless icon X, pushed to the far end of the prev/next row. */
-  .explorer-card-nav .explorer-card-close {
-    display: inline-grid;
-    place-items: center;
+  /* Dates and the X share the right end of the meta row. */
+  .explorer-card-dates {
     margin-left: auto;
-    padding: 0.3rem;
-    border: none;
-    color: var(--ink-2);
-    background: transparent;
   }
 
-  .explorer-card-nav .explorer-card-close:hover {
+  /* Borderless icon X, inline with the dates. Negative margins keep the hit area from growing the row. */
+  .explorer-card-close {
+    display: inline-grid;
+    place-items: center;
+    margin: -0.3rem -0.3rem -0.3rem auto;
+    padding: 0.3rem;
+    border: none;
+    border-radius: 999px;
+    color: var(--ink-2);
     background: transparent;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .explorer-card-dates + .explorer-card-close {
+    margin-left: -0.4rem;
+  }
+
+  .explorer-card-close:hover {
     color: var(--ink);
   }
 
   .explorer-card-close svg {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.1rem;
+    height: 1.1rem;
   }
 
   @keyframes explorer-card-in {
@@ -1576,6 +1612,26 @@ body {
   /* Keep the colour highlight, drop the lift. */
   .chip:hover,
   .chip:hover img {
+    transform: none;
+  }
+
+  /* Menu: a short fade instead of the drop. */
+  .mobile-menu,
+  .mobile-menu.is-open {
+    clip-path: none;
+    opacity: 0;
+    transition:
+      opacity 0.2s var(--ease-out),
+      visibility 0s linear 0.2s;
+    transition-duration: 0.2s, 0s !important;
+  }
+
+  .mobile-menu.is-open {
+    opacity: 1;
+    transition-delay: 0s !important;
+  }
+
+  .mobile-menu > .wrap {
     transform: none;
   }
 }

@@ -97,7 +97,9 @@ export default function MobileNavigation() {
         </div>
       </nav>
 
-      <div id="mobile-menu" className={`mobile-menu${isOpen ? " is-open" : ""}`} hidden={!isOpen}>
+      {/* Always mounted so the sheet can animate both ways; `inert` takes it out of focus and the a11y tree while
+          closed, and the CSS hides it once the closing transition ends. */}
+      <div id="mobile-menu" className={`mobile-menu${isOpen ? " is-open" : ""}`} inert={!isOpen}>
         <div className="wrap">
           <ul className="mobile-menu-sections">
             {sections.map((section) => (
