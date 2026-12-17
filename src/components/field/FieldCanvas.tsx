@@ -70,7 +70,7 @@ export default function FieldCanvas({ onReady, onWebGLFail }: Props) {
     host.appendChild(canvas);
     const mobile = matchMedia("(max-width: 767px)").matches;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const count = mobile ? 4000 : 9000;
+    const count = mobile ? 4480 : 10080; // +12% over 4000/9000 for a denser name
 
     let renderer: THREE.WebGLRenderer;
     try {

@@ -9,7 +9,7 @@ import FieldBackground from "@/components/field/FieldCanvasLazy";
 import FieldScroll from "@/components/field/FieldScroll";
 import ProjectExplorer from "@/components/field/ProjectExplorer";
 import { HeroName } from "@/components/field/StaticFallback";
-import { experience } from "@/data/experience";
+import { experience, leadership } from "@/data/experience";
 import { GITHUB_URL, LINKEDIN_URL, RESUME_URL } from "@/data/links";
 
 export default function Home() {
@@ -104,6 +104,17 @@ export default function Home() {
             <SectionHeading label="Experience" title="Where I've worked" />
             <div className="roles">
               {experience.map((role) => (
+                <ExperienceItem key={`${role.company}-${role.title}`} {...role} />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="leadership" className="section solid">
+          <div className="wrap">
+            <SectionHeading label="Leadership" title="Where I've led" />
+            <div className="roles">
+              {leadership.map((role) => (
                 <ExperienceItem key={`${role.company}-${role.title}`} {...role} />
               ))}
             </div>

@@ -29,6 +29,7 @@
   --nav-h: 3.5rem;
   --radius: 16px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
   --mono: var(--font-plex-mono), ui-monospace, monospace;
 }
@@ -220,6 +221,7 @@ body {
   }
 
   .nav-link {
+    white-space: nowrap;
     font-family: var(--mono);
     font-size: 0.75rem;
     letter-spacing: 0.04em;
@@ -257,21 +259,89 @@ body {
   }
 
   .theme-btn {
-    display: inline-flex;
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 0.4rem 0.85rem;
-    border: 1.5px solid var(--ink);
-    border-radius: 999px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0.25rem;
+    color: var(--ink-2);
+    background: none;
+    border: 0;
+    border-radius: 4px;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
+    transition: color 0.15s;
   }
 
   .theme-btn:hover {
-    background: var(--ink);
-    color: var(--paper);
+    color: var(--cobalt);
+  }
+
+  /* Sun <-> moon morph. Sun: small disc, cutter parked off-canvas, rays out. Moon: full disc, cutter carves the
+     crescent, rays spun in and gone. Transitions (not keyframes) so rapid clicks retarget mid-morph. */
+  .theme-btn svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    overflow: visible;
+  }
+
+  .theme-icon-disc,
+  .theme-icon-rays,
+  .theme-icon-cutter {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      transform 0.3s var(--ease-in-out),
+      opacity 0.2s var(--ease-in-out);
+  }
+
+  /* Rays leave fast (gone before the growing disc reaches them) and return late (after it has shrunk). */
+  .theme-icon-rays {
+    transform-box: view-box;
+    transform-origin: 12px 12px;
+    transition:
+      transform 0.3s var(--ease-in-out),
+      opacity 0.15s var(--ease-out) 0.15s;
+  }
+
+  .theme-icon-disc {
+    transform: scale(0.5);
+  }
+
+  .theme-icon-cutter {
+    transform: translate(9px, -9px);
+  }
+
+  :root[data-theme="dark"] .theme-icon-disc {
+    transform: scale(1);
+  }
+
+  :root[data-theme="dark"] .theme-icon-cutter {
+    transform: translate(0, 0);
+  }
+
+  :root[data-theme="dark"] .theme-icon-rays {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+    transition:
+      transform 0.3s var(--ease-in-out),
+      opacity 0.12s var(--ease-out);
+  }
+
+  /* The theme swap runs inside a view transition; give the toggle its own layer and show only the live
+     (new) state, so the morph plays instead of crossfading two frozen snapshots. */
+  .theme-btn {
+    view-transition-name: theme-toggle;
+  }
+
+  ::view-transition-old(theme-toggle) {
+    display: none;
+  }
+
+  ::view-transition-new(theme-toggle) {
+    animation: none;
+  }
+
+  .theme-btn:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
   }
 
   :root[data-theme="dark"] .theme-to-dark,
@@ -312,7 +382,8 @@ body {
     text-transform: uppercase;
   }
 
-  @media (max-width: 860px) {
+  /* Inline nav needs ~1040px with six sections + three links; collapse to the menu below that. */
+  @media (max-width: 1080px) {
     .nav-links {
       display: none;
     }

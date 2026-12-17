@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { projects } from "@/data/projects";
-import { experience } from "@/data/experience";
+import { experience, leadership } from "@/data/experience";
 
 describe("projects", () => {
   it("has 8 entries, Bananasplit first", () => {
@@ -37,14 +37,18 @@ describe("experience", () => {
     expect(experience.map((r) => r.company)).toEqual([
       "FuzionX",
       "Pfizer",
-      "Northeastern Claude Builder Club",
-      "Northeastern Association for Computing Machinery",
-      "MedCS Lab",
       "Khoury College of Computer Sciences",
     ]);
   });
 
+  it("leadership roles are in the expected order", () => {
+    expect(leadership.map((r) => r.company)).toEqual([
+      "Northeastern Claude Builder Club",
+      "Northeastern Association for Computing Machinery",
+    ]);
+  });
+
   it("no entry has empty responsibilities", () => {
-    for (const r of experience) expect(r.responsibilities.length).toBeGreaterThan(0);
+    for (const r of [...experience, ...leadership]) expect(r.responsibilities.length).toBeGreaterThan(0);
   });
 });

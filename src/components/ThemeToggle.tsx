@@ -26,7 +26,7 @@ const apply = (theme: Theme) => {
   syncThemeColor(theme);
 };
 
-/** Top-bar pill that flips light/dark. Labels are swapped by CSS from data-theme, so SSR and client markup match. */
+/** Top-bar sun/moon button that flips light/dark: a sun in light, morphing to a moon in dark. The icon state and labels follow from data-theme, so SSR and client markup match. */
 export default function ThemeToggle() {
   useEffect(() => {
     syncThemeColor(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
@@ -54,12 +54,27 @@ export default function ThemeToggle() {
 
   return (
     <button type="button" className="theme-btn" onClick={toggle}>
-      <span className="theme-to-dark">
-        <span className="sr-only">Switch to </span>Dark<span className="sr-only"> theme</span>
-      </span>
-      <span className="theme-to-light">
-        <span className="sr-only">Switch to </span>Light<span className="sr-only"> theme</span>
-      </span>
+      {/* One icon that morphs: in light it's a sun (moon on click), in dark the disc grows, a cutter slides in to
+          carve the crescent, and the rays spin away. All driven by CSS transitions off :root[data-theme]. */}
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <mask id="theme-icon-cut">
+          <rect width="24" height="24" fill="#fff" />
+          <circle className="theme-icon-cutter" cx="18" cy="7" r="7" fill="#000" />
+        </mask>
+        <g mask="url(#theme-icon-cut)">
+          <circle className="theme-icon-disc" cx="12" cy="12" r="9" fill="currentColor" />
+        </g>
+        <g
+          className="theme-icon-rays"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        >
+          <path d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M4.6 19.4l1.4-1.4M18 6l1.4-1.4" />
+        </g>
+      </svg>
+      <span className="theme-to-dark sr-only">Switch to dark theme</span>
+      <span className="theme-to-light sr-only">Switch to light theme</span>
     </button>
   );
 }
