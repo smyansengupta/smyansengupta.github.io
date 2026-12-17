@@ -21,8 +21,11 @@
   --on-accent: light-dark(#ffffff, #ffffff);
   --shadow: light-dark(rgba(20, 26, 58, 0.16), rgba(0, 0, 0, 0.5));
   --ink-2: color-mix(in srgb, var(--ink) 72%, transparent);
+  /* --ink-2 flattened onto the paper: same look on the top bar, but overlapping icon shapes don't darken. */
+  --ink-2-solid: color-mix(in srgb, var(--ink) 72%, var(--paper));
   --ink-3: color-mix(in srgb, var(--ink) 50%, transparent);
   --rule: color-mix(in srgb, var(--ink) 14%, transparent);
+  --link-rule: color-mix(in srgb, var(--ink) 30%, transparent);
   --glass: color-mix(in srgb, var(--paper) 82%, transparent);
   --glass-strong: color-mix(in srgb, var(--paper) 94%, transparent);
 
@@ -113,6 +116,15 @@ body {
     transition: background-color 0.15s, border-color 0.15s, color 0.15s;
   }
 
+  /* SVG stand-in for ↗ / ↓ / →, which Windows draws as emoji tiles. Sized to the text it follows. */
+  .arrow-icon {
+    display: inline-block;
+    flex: none;
+    width: 0.9em;
+    height: 0.9em;
+    vertical-align: -0.08em;
+  }
+
   .btn:hover {
     background: var(--ink);
     color: var(--paper);
@@ -180,11 +192,45 @@ body {
     margin-top: 1em;
   }
 
+  /* Body text links: same colour as the copy around them, sitting on a muted rule. On hover/focus
+     the text takes the nav's cobalt and a cobalt rule sweeps left to right over the muted one.
+     Two background layers (not text-decoration) so the sweep animates without layout shift and
+     runs continuously across wrapped lines. Reduced motion: the global block zeroes the transition. */
   .prose a,
-  .contact-intro a {
+  .contact-intro a,
+  .explorer-card-links a,
+  .entry-links a,
+  .text-link {
+    color: inherit;
+    text-decoration: none;
+    background-image: linear-gradient(var(--cobalt), var(--cobalt)), linear-gradient(var(--link-rule), var(--link-rule));
+    background-size:
+      0% 1px,
+      100% 1px;
+    background-position:
+      0 100%,
+      0 100%;
+    background-repeat: no-repeat;
+    padding-bottom: 0.1em;
+    transition:
+      color 0.15s,
+      background-size 0.35s var(--ease-out);
+  }
+
+  .prose a:hover,
+  .prose a:focus-visible,
+  .contact-intro a:hover,
+  .contact-intro a:focus-visible,
+  .explorer-card-links a:hover,
+  .explorer-card-links a:focus-visible,
+  .entry-links a:hover,
+  .entry-links a:focus-visible,
+  .text-link:hover,
+  .text-link:focus-visible {
     color: var(--cobalt);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    background-size:
+      100% 1px,
+      100% 1px;
   }
 
   /* ---------- Top bar + mobile menu ---------- */
@@ -240,16 +286,101 @@ body {
     background: var(--rule);
   }
 
+  /* Kebab menu toggle: sized, coloured and eased to pair with .theme-btn beside it. */
   .menu-btn {
     display: none;
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 0.4rem 0.85rem;
-    border: 1.5px solid var(--ink);
-    border-radius: 999px;
+    place-items: center;
+    padding: 0.25rem;
+    color: var(--ink-2-solid);
+    background: none;
+    border: 0;
+    border-radius: 4px;
     cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  @media (hover: hover) {
+    .menu-btn:hover {
+      color: var(--cobalt);
+    }
+  }
+
+  .menu-btn:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+  }
+
+  /* 26-unit viewBox (24 + margin) at 1.2rem draws the same size the 24-unit icon did at 1.1rem. */
+  .menu-btn svg {
+    display: block;
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  /* Kebab <-> X morph, by way of a plus. The top/bottom dots are the caps of a vertical stroke whose span thickens
+     in between them; the middle dot is two stacked caps that split sideways while a horizontal span grows between
+     them; the whole cross turns 45deg. Caps and spans land at 2/3.6 of the dot diameter, the 2-unit stroke weight
+     of the sun rays. Transitions (not keyframes) so a re-tap retargets mid-morph. */
+  .menu-icon,
+  .menu-icon-cap,
+  .menu-icon-span-v,
+  .menu-icon-span-h {
+    transition: transform 0.3s var(--ease-in-out);
+  }
+
+  /* Each piece scales about its own centre, given in view-box units: fill-box origins misplace shapes in
+     Safari, which pushed the X off centre and left a stray dot. */
+  .menu-icon,
+  .menu-icon-cap,
+  .menu-icon-span-v,
+  .menu-icon-span-h {
+    transform-box: view-box;
+    transform-origin: 12px 12px;
+  }
+
+  .menu-icon {
+    transform: rotate(0deg);
+  }
+
+  .menu-icon-cap-t {
+    transform-origin: 12px 5px;
+  }
+
+  .menu-icon-cap-b {
+    transform-origin: 12px 19px;
+  }
+
+  .menu-icon-cap {
+    transform: translate(0, 0) scale(1);
+  }
+
+  .menu-icon-span-v,
+  .menu-icon-span-h {
+    transform: scale(0, 1);
+  }
+
+  .menu-btn[aria-expanded="true"] .menu-icon {
+    transform: rotate(45deg);
+  }
+
+  .menu-btn[aria-expanded="true"] .menu-icon-cap {
+    transform: translate(0, 0) scale(0.5556);
+  }
+
+  .menu-btn[aria-expanded="true"] .menu-icon-cap-l {
+    transform: translate(-7px, 0) scale(0.5556);
+  }
+
+  .menu-btn[aria-expanded="true"] .menu-icon-cap-r {
+    transform: translate(7px, 0) scale(0.5556);
+  }
+
+  .menu-btn[aria-expanded="true"] .menu-icon-span-v {
+    transform: scale(0.5556, 1);
+  }
+
+  .menu-btn[aria-expanded="true"] .menu-icon-span-h {
+    transform: scale(1, 0.5556);
   }
 
   .topbar-actions {
@@ -262,7 +393,7 @@ body {
     display: inline-grid;
     place-items: center;
     padding: 0.25rem;
-    color: var(--ink-2);
+    color: var(--ink-2-solid);
     background: none;
     border: 0;
     border-radius: 4px;
@@ -270,23 +401,27 @@ body {
     transition: color 0.15s;
   }
 
-  .theme-btn:hover {
-    color: var(--cobalt);
+  /* Hover tint only where hover is real, so a tap on touch doesn't leave the icon stuck in cobalt. */
+  @media (hover: hover) {
+    .theme-btn:hover {
+      color: var(--cobalt);
+    }
   }
 
   /* Sun <-> moon morph. Sun: small disc, cutter parked off-canvas, rays out. Moon: full disc, cutter carves the
      crescent, rays spun in and gone. Transitions (not keyframes) so rapid clicks retarget mid-morph. */
   .theme-btn svg {
-    width: 1.1rem;
-    height: 1.1rem;
-    overflow: visible;
+    display: block;
+    width: 1.2rem;
+    height: 1.2rem;
   }
 
+  /* View-box origins (not fill-box) so every browser scales the disc about the icon's centre. */
   .theme-icon-disc,
   .theme-icon-rays,
   .theme-icon-cutter {
-    transform-box: fill-box;
-    transform-origin: center;
+    transform-box: view-box;
+    transform-origin: 12px 12px;
     transition:
       transform 0.3s var(--ease-in-out),
       opacity 0.2s var(--ease-in-out);
@@ -358,8 +493,33 @@ body {
     background: var(--paper);
   }
 
-  .mobile-menu[hidden] {
-    display: none;
+  /* Drop-down sheet, timed to the kebab <-> X morph (0.3s ease-in-out) so icon and sheet move as one. The sheet
+     unrolls from under the top bar (clip-path, no layout) while its contents drop the last 0.75rem into place;
+     closing runs the same path back up. Transitions, not keyframes, so a quick re-tap retargets mid-way.
+     Visibility flips immediately on open and only after the clip finishes on close. */
+  .mobile-menu {
+    visibility: hidden;
+    clip-path: inset(0 0 100% 0);
+    transition:
+      clip-path 0.3s var(--ease-in-out),
+      visibility 0s linear 0.3s;
+  }
+
+  .mobile-menu.is-open {
+    visibility: visible;
+    clip-path: inset(0 0 0 0);
+    transition:
+      clip-path 0.3s var(--ease-in-out),
+      visibility 0s linear 0s;
+  }
+
+  .mobile-menu > .wrap {
+    transform: translateY(-0.75rem);
+    transition: transform 0.3s var(--ease-in-out);
+  }
+
+  .mobile-menu.is-open > .wrap {
+    transform: translateY(0);
   }
 
   .mobile-menu-sections a {
@@ -389,7 +549,7 @@ body {
     }
 
     .menu-btn {
-      display: inline-block;
+      display: inline-grid;
     }
 
     .topbar-actions {
@@ -521,16 +681,236 @@ body {
     border: 1px solid var(--rule);
   }
 
-  .facts {
+  /* "Based in": text on the left, a Massachusetts Bay locator on the right. Water is contoured from the
+     coast the way the terrain is contoured by height; land stays quiet. */
+  .based {
+    --map-water: color-mix(in srgb, var(--cobalt) 6%, var(--paper));
+    --map-land: var(--card);
+    --map-lines: 0.36;
     display: grid;
-    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) clamp(9.5rem, 48%, 14rem);
+    gap: 1rem 1.5rem;
     margin-top: 1.5rem;
     padding-top: 1.25rem;
     border-top: 1px solid var(--rule);
   }
 
-  .facts dd {
-    font-size: 0.95rem;
+  /* Light lines on dark paper read heavier than dark on light; thin them, as the terrain does. */
+  :root[data-theme="dark"] .based {
+    --map-water: color-mix(in srgb, var(--cobalt) 5%, var(--paper));
+    --map-lines: 0.3;
+  }
+
+  .based-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .based-city {
+    font-size: clamp(1.4rem, 3vw, 1.75rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  .based-readout {
+    display: grid;
+    gap: 0.2rem;
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    white-space: pre;
+  }
+
+  .based-dist {
+    display: grid;
+    color: var(--ink-3);
+  }
+
+  .based-hint,
+  .based-dist-value {
+    grid-area: 1 / 1;
+    transition: opacity 0.2s var(--ease-out);
+  }
+
+  .based-dist-value,
+  .based-hint-coarse,
+  .based[data-active] .based-hint {
+    opacity: 0;
+  }
+
+  .based-hint-coarse {
+    display: none;
+  }
+
+  .based[data-active] .based-dist-value {
+    opacity: 1;
+  }
+
+  @media (pointer: coarse) {
+    .based-hint-fine {
+      display: none;
+    }
+
+    .based-hint-coarse {
+      display: inline;
+      opacity: 1;
+    }
+  }
+
+  .based-map {
+    position: relative;
+    align-self: start;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    container-type: inline-size;
+  }
+
+  .based-map svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: crosshair;
+    touch-action: pan-y; /* vertical swipes still scroll the page; taps and sideways drags read the map */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .map-water {
+    fill: var(--map-water);
+  }
+
+  .map-contour {
+    stroke: var(--ink);
+  }
+
+  .map-erase {
+    stroke: var(--map-water);
+  }
+
+  .map-contours {
+    opacity: var(--map-lines);
+  }
+
+  .map-land {
+    fill: var(--map-land);
+  }
+
+  .map-river {
+    fill: none;
+    stroke: var(--map-water);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .map-coast {
+    fill: none;
+    stroke: color-mix(in srgb, var(--ink) 55%, transparent);
+    stroke-width: 1;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .map-tether,
+  .map-reticle {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+    transition: opacity 0.2s var(--ease-out);
+  }
+
+  .map-tether {
+    stroke: var(--coral);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+
+  .map-reticle {
+    stroke: var(--cobalt);
+    stroke-width: 1.25;
+  }
+
+  .map-reticle * {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .based[data-active] .map-tether,
+  .based[data-active] .map-reticle {
+    opacity: 1;
+  }
+
+  .map-dot {
+    fill: var(--coral);
+    stroke: var(--map-land);
+    stroke-width: 1.5;
+  }
+
+  .map-pulse {
+    fill: none;
+    stroke: var(--coral);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: map-pulse 2.6s var(--ease-out) infinite;
+  }
+
+  @keyframes map-pulse {
+    from {
+      opacity: 0.8;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(3.4);
+    }
+  }
+
+  .map-label {
+    position: absolute;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink-3);
+    pointer-events: none;
+  }
+
+  /* Styled like the terrain's peak pins. */
+  .map-label-city {
+    padding: 2px 6px;
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    letter-spacing: 0.06em;
+    transform: translate(-50%, calc(-100% - 7px));
+  }
+
+  .map-label-sea {
+    left: 60%;
+    top: 30%;
+  }
+
+  .map-label-cape {
+    left: 66%;
+    top: 88%;
+  }
+
+  @container (max-width: 11rem) {
+    .map-label-sea,
+    .map-label-cape {
+      display: none;
+    }
   }
 
   /* ---------- Explorer (#projects over the landed terrain) ---------- */
@@ -685,7 +1065,7 @@ body {
 
   .explorer-card-meta {
     display: flex;
-    justify-content: space-between;
+    align-items: center;
     gap: 1rem;
     font-family: var(--mono);
     font-size: 0.72rem;
@@ -738,12 +1118,6 @@ body {
     font-size: 0.9rem;
   }
 
-  .explorer-card-links a {
-    color: var(--cobalt);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
   .explorer-card-nav {
     display: flex;
     gap: 0.5rem;
@@ -762,6 +1136,38 @@ body {
   .explorer-card-nav button:hover {
     background: var(--ink);
     color: var(--paper);
+  }
+
+  /* Dates and the X share the right end of the meta row. */
+  .explorer-card-dates {
+    margin-left: auto;
+  }
+
+  /* Borderless icon X, inline with the dates. Negative margins keep the hit area from growing the row. */
+  .explorer-card-close {
+    display: inline-grid;
+    place-items: center;
+    margin: -0.3rem -0.3rem -0.3rem auto;
+    padding: 0.3rem;
+    border: none;
+    border-radius: 999px;
+    color: var(--ink-2);
+    background: transparent;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .explorer-card-dates + .explorer-card-close {
+    margin-left: -0.4rem;
+  }
+
+  .explorer-card-close:hover {
+    color: var(--ink);
+  }
+
+  .explorer-card-close svg {
+    width: 1.1rem;
+    height: 1.1rem;
   }
 
   @keyframes explorer-card-in {
@@ -859,12 +1265,6 @@ body {
     gap: 0.4rem 1.25rem;
     margin-top: 0.85rem;
     font-size: 0.95rem;
-  }
-
-  .entry-links a {
-    color: var(--cobalt);
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 
   .stamp {
@@ -1009,6 +1409,29 @@ body {
     border-radius: 999px;
     background: var(--card);
     font-size: 0.875rem;
+    transition:
+      transform 0.25s var(--ease-out),
+      border-color 0.15s,
+      color 0.15s,
+      box-shadow 0.25s var(--ease-out);
+  }
+
+  .chip img {
+    transition: transform 0.25s var(--ease-out);
+  }
+
+  /* Hover: the chip lifts off the card and picks up the cobalt accent, like the nav links. */
+  @media (hover: hover) {
+    .chip:hover {
+      transform: translateY(-2px);
+      border-color: var(--cobalt);
+      color: var(--cobalt);
+      box-shadow: 0 6px 16px -8px var(--shadow);
+    }
+
+    .chip:hover img {
+      transform: scale(1.12);
+    }
   }
 
   /* Icons drawn dark on transparent vanish on the dark card; invert lightness, keep hue. */
@@ -1169,17 +1592,8 @@ body {
   }
 
   .corner-arrow {
-    font-size: 1rem;
+    font-size: 1.15rem;
     line-height: 1;
-  }
-
-  .corner-label {
-    font-family: var(--mono);
-    font-size: 0.55rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    line-height: 1;
-    margin-top: -0.6rem;
   }
 }
 
@@ -1194,4 +1608,35 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* Keep the colour highlight, drop the lift. */
+  .chip:hover,
+  .chip:hover img {
+    transform: none;
+  }
+
+  /* Menu: a short fade instead of the drop. */
+  .mobile-menu,
+  .mobile-menu.is-open {
+    clip-path: none;
+    opacity: 0;
+    transition:
+      opacity 0.2s var(--ease-out),
+      visibility 0s linear 0.2s;
+    transition-duration: 0.2s, 0s !important;
+  }
+
+  .mobile-menu.is-open {
+    opacity: 1;
+    transition-delay: 0s !important;
+  }
+
+  .mobile-menu > .wrap {
+    transform: none;
+  }
+}
+
+/* In-page links move focus to the section they land on (AnchorGlide); no ring on the section itself. */
+main section[tabindex="-1"]:focus {
+  outline: none;
 }

@@ -15,7 +15,7 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 
 /**
  * #projects (Task 6): a 100dvh window onto the landed terrain. Each project's peak gets a pin;
- * a pin, a pill or ←/→ focuses the camera on it and opens its card; Esc / Close returns to the overview.
+ * a pin, a pill or ←/→ focuses the camera on it and opens its card; Esc / the X button returns to the overview.
  * This component is the single owner of the canvas's orbit flag (on iff #projects is >= 50% in view).
  * While a card is open the rendered scene is shifted (FieldHandle.view) so the peak stays beside it.
  * Without WebGL (useFieldFailed) the section is a plain ProjectItem list.

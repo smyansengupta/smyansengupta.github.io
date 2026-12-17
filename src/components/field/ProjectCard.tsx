@@ -2,6 +2,7 @@
 
 import type { Ref } from "react";
 import type { Project, ProjectLink as Link } from "@/data/projects";
+import Arrow from "@/components/Arrow";
 
 type Props = {
   project: Project;
@@ -19,7 +20,12 @@ export function ProjectLink({ link, arrow = false, tabIndex }: { link: Link; arr
   return (
     <a href={link.url} target="_blank" rel="noopener noreferrer" tabIndex={tabIndex}>
       {link.label}
-      {arrow && <span aria-hidden="true"> ↗</span>}
+      {arrow && (
+        <>
+          {" "}
+          <Arrow />
+        </>
+      )}
     </a>
   );
 }
@@ -38,12 +44,17 @@ export default function ProjectCard({ project, index, total, titleRef, onPrev, o
       // Keep drags on the card from orbiting the terrain (FieldCanvas listens on window).
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <p className="explorer-card-meta">
+      <div className="explorer-card-meta">
         <span>
           {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </span>
-        {dates && <span>{dates}</span>}
-      </p>
+        {dates && <span className="explorer-card-dates">{dates}</span>}
+        <button type="button" className="explorer-card-close" onClick={onClose} aria-label="Close project">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" focusable="false">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
       <h3 id={CARD_TITLE_ID} ref={titleRef} tabIndex={-1} className="explorer-card-title">
         {title}
       </h3>
@@ -69,9 +80,6 @@ export default function ProjectCard({ project, index, total, titleRef, onPrev, o
         </button>
         <button type="button" onClick={onNext} aria-label="Next project">
           next →
-        </button>
-        <button type="button" onClick={onClose}>
-          Close
         </button>
       </div>
     </div>

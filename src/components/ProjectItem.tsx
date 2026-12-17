@@ -1,3 +1,5 @@
+import Arrow from "@/components/Arrow";
+
 interface ProjectLink {
   label: string;
   url: string;
@@ -46,7 +48,7 @@ export default function ProjectItem({
                 className="text-link"
                 {...(isInternal ? {} : { target: "_blank", rel: "noopener noreferrer" })}
               >
-                {link.label} <span className="arrow">{isInternal ? "→" : "↗"}</span>
+                {link.label} <Arrow direction={isInternal ? "right" : "up-right"} />
               </a>
             );
           })}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { glideTo } from "@/lib/scrollTo";
 
 export default function BackToTopButton() {
   const [isVisible, setIsVisible] = useState(false);
@@ -16,10 +17,7 @@ export default function BackToTopButton() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const handleClick = () => {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-  };
+  const handleClick = () => glideTo(null);
 
   return (
     <button
@@ -28,8 +26,7 @@ export default function BackToTopButton() {
       aria-label="Back to top"
       className={`corner-btn ${isVisible ? "is-visible" : ""}`}
     >
-      <span className="corner-arrow">↑</span>
-      <span className="corner-label">Top</span>
+      <span className="corner-arrow" aria-hidden="true">↑</span>
     </button>
   );
 }

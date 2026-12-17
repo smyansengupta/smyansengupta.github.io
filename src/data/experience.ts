@@ -27,7 +27,7 @@ export const experience: Role[] = [
     location: "Andover, MA",
     duration: "July - December 2025",
     responsibilities: [
-      "Developed and automated a data-cleaning and predictive-modeling pipeline (XGBoost, Random Forest, SVR) across 9+ time-series lab datasets (1,000+ datapoints each) for an $11 billion polysaccharide analysis project",
+      "Developed and automated a data-cleaning and predictive-modeling pipeline (XGBoost, Random Forest, Gradient Boosting, SVR) across 9+ time-series lab datasets (1,000+ datapoints each) for the Manufacturing Science and Technology (MSAT) team's $11 billion polysaccharide analysis project",
       "Applied SHAP explainability and EconML causal inference to identify the highest-impact factors across datasets, ensuring model interpretability and consistency",
       "Engineered a spaCy NLP chat assistant with a custom NER pipeline for 5 manufacturing processes",
       "Implemented MLflow experiment tracking and DVC for reproducible workflows; presented the proof-of-concept to modeling teams across 4 sites"
@@ -54,17 +54,20 @@ export const leadership: Role[] = [
     duration: "August 2025 - Present",
     responsibilities: [
       "Lead organizer of HACK1984, a 24-hour hackathon that drew 250+ applications for 100 spots and $40K+ in sponsorships ($18K+ cash), coordinating 11 workshops, 9 judges, and 15 student organizations across 3 universities",
-      "Ran demos and workshops with Claude Student Ambassadors to drive adoption of AI development tools on campus"
+      "Secured Anthropic as a sponsor for two 24-hour hackathons and negotiated Claude API credit allocations for winners",
+      "Ran demos and workshops with Claude Student Ambassadors to drive adoption of AI development tools on campus",
+      "Promoted from Hackathon Director (August - December 2025) to Director of Operations (January - August 2026) to Director of Technology"
     ],
   },
   {
-    title: "Vice Chair",
+    title: "Vice President",
     company: "Northeastern Association for Computing Machinery",
     location: "Boston, MA",
     duration: "September 2024 - Present",
     responsibilities: [
       "Grew the software branch 200% and secured 3 clients, facilitating communication between clients and student engineers",
-      "Directed two 24-hour hackathons (40+ attendees), coordinating budgeting, sponsorships, and judging across 6+ student organizations and 3 local startups"
+      "Directed two 24-hour hackathons (40+ attendees), coordinating budgeting, sponsorships, judging, and workshops across 6+ student organizations and 3 local startups",
+      "Served as Treasurer (January - December 2025), managing finances and fund disbursement in line with Student Activity Fund and SGA Finance Board requirements"
     ],
   },
 ];
