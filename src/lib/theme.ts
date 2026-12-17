@@ -50,6 +50,9 @@ export function resolveTheme(stored: string | null, systemDark: boolean): Theme 
   return systemDark ? "dark" : "light";
 }
 
+/** Runs in <head> before first paint; mirrors resolveTheme. Receives only localStorage, matchMedia, document. */
+export const THEME_INIT_SCRIPT = `(function(){var s=null;try{s=localStorage.getItem(${JSON.stringify(THEME_KEY)})}catch(e){}document.documentElement.dataset.theme=s==="light"||s==="dark"?s:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"})()`;
+
 function channels(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];

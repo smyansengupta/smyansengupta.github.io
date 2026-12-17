@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { PALETTES, contrast, mixHex, resolveTheme } from "./theme";
+import { PALETTES, THEME_INIT_SCRIPT, contrast, mixHex, resolveTheme } from "./theme";
 
 describe("resolveTheme", () => {
   it("honours a stored choice", () => {
@@ -66,5 +66,36 @@ describe("globals.css tokens", () => {
   it("declares color-scheme for both explicit themes", () => {
     expect(css).toMatch(/:root\[data-theme="dark"\]\s*\{\s*color-scheme:\s*dark/);
     expect(css).toMatch(/:root\[data-theme="light"\]\s*\{\s*color-scheme:\s*light/);
+  });
+});
+
+describe("THEME_INIT_SCRIPT", () => {
+  function run(stored: string | null | Error, systemDark: boolean) {
+    const root = { dataset: {} as Record<string, string> };
+    const storage = {
+      getItem: () => {
+        if (stored instanceof Error) throw stored;
+        return stored;
+      },
+    };
+    const mm = () => ({ matches: systemDark });
+    new Function("localStorage", "matchMedia", "document", THEME_INIT_SCRIPT)(storage, mm, {
+      documentElement: root,
+    });
+    return root.dataset.theme;
+  }
+
+  it("uses the stored theme", () => {
+    expect(run("dark", false)).toBe("dark");
+  });
+  it("follows the system when nothing is stored", () => {
+    expect(run(null, true)).toBe("dark");
+  });
+  it("survives a throwing localStorage", () => {
+    expect(() => run(new Error("denied"), true)).not.toThrow();
+    expect(run(new Error("denied"), true)).toBe("dark");
+  });
+  it("ignores junk", () => {
+    expect(run("sepia", false)).toBe("light");
   });
 });

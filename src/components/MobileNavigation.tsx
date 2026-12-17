@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ThemeToggle from "./ThemeToggle";
 import { GITHUB_URL, LINKEDIN_URL, RESUME_URL } from "@/data/links";
 
 const sections = [
@@ -46,30 +47,34 @@ export default function MobileNavigation() {
             Smyan Sengupta
           </a>
 
-          <div className="nav-links">
-            {sections.map((section) => (
-              <a key={section.href} href={section.href} className="nav-link">
-                {section.label}
-              </a>
-            ))}
-            <span className="nav-sep" aria-hidden="true" />
-            {externalLinks.map((link) => (
-              <a key={link.href} href={link.href} className="nav-link" target="_blank" rel="noopener noreferrer">
-                {link.label}
-                <span aria-hidden="true"> ↗</span>
-              </a>
-            ))}
-          </div>
+          <div className="topbar-actions">
+            <div className="nav-links">
+              {sections.map((section) => (
+                <a key={section.href} href={section.href} className="nav-link">
+                  {section.label}
+                </a>
+              ))}
+              <span className="nav-sep" aria-hidden="true" />
+              {externalLinks.map((link) => (
+                <a key={link.href} href={link.href} className="nav-link" target="_blank" rel="noopener noreferrer">
+                  {link.label}
+                  <span aria-hidden="true"> ↗</span>
+                </a>
+              ))}
+            </div>
 
-          <button
-            type="button"
-            onClick={() => setIsOpen((o) => !o)}
-            className="menu-btn"
-            aria-expanded={isOpen}
-            aria-controls="mobile-menu"
-          >
-            {isOpen ? "Close" : "Menu"}
-          </button>
+            <ThemeToggle />
+
+            <button
+              type="button"
+              onClick={() => setIsOpen((o) => !o)}
+              className="menu-btn"
+              aria-expanded={isOpen}
+              aria-controls="mobile-menu"
+            >
+              {isOpen ? "Close" : "Menu"}
+            </button>
+          </div>
         </div>
       </nav>
 
