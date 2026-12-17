@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { PALETTES, contrast, mixHex, resolveTheme } from "./theme";
@@ -36,5 +37,34 @@ describe("PALETTES", () => {
     expect(c.r).toBeCloseTo(0.86, 2);
     expect(c.g).toBeCloseTo(0.88, 2);
     expect(c.b).toBeCloseTo(0.97, 2);
+  });
+});
+
+describe("globals.css tokens", () => {
+  const css = readFileSync("src/app/globals.css", "utf8");
+  const tokenBlock = css.match(/:root\s*\{[\s\S]*?\n\}/)![0];
+  const kebab = (k: string) => k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
+
+  it.each(["paper", "card", "ink", "field", "cobalt", "cobaltFill", "coral", "onAccent"] as const)(
+    "--%s matches PALETTES", (k) => {
+      const m = tokenBlock.match(new RegExp(`--${kebab(k)}:\\s*light-dark\\((#[0-9a-f]{6}),\\s*(#[0-9a-f]{6})\\)`, "i"));
+      expect(m?.[1].toLowerCase()).toBe(PALETTES.light[k]);
+      expect(m?.[2].toLowerCase()).toBe(PALETTES.dark[k]);
+    });
+
+  it("--shadow matches PALETTES", () => {
+    const m = tokenBlock.match(/--shadow:\s*light-dark\((rgba\([^)]*\)),\s*(rgba\([^)]*\))\)/);
+    expect(m?.[1].replace(/\s/g, "")).toBe(PALETTES.light.shadow);
+    expect(m?.[2].replace(/\s/g, "")).toBe(PALETTES.dark.shadow);
+  });
+
+  it("has no color literals outside the token block", () => {
+    const rest = css.replace(tokenBlock, "");
+    expect(rest.match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi)).toBeNull();
+  });
+
+  it("declares color-scheme for both explicit themes", () => {
+    expect(css).toMatch(/:root\[data-theme="dark"\]\s*\{\s*color-scheme:\s*dark/);
+    expect(css).toMatch(/:root\[data-theme="light"\]\s*\{\s*color-scheme:\s*light/);
   });
 });
