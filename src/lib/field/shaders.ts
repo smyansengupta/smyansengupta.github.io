@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { MAX_PEAKS, TERRAIN_GLSL } from "./terrain";
 import { FALL_SPAN, FALL_STAGGER } from "./particles";
 
@@ -129,7 +130,10 @@ float lines(float v) {
 // These mixes run in linear light, where a light line on dark paper reads far heavier than
 // the same weight of dark line on light paper. When ink is the lighter color (dark theme,
 // whose paper and ink are light's swapped), return the weight whose gamma-encoded result
-// mirrors what light draws at weight t. Identity in light, so light is pixel-identical.
+// mirrors what light draws at weight t. Identity in light. Approximations: channel-mean
+// luminance, a 2.2 gamma instead of the piecewise sRGB curve, and a dark palette that is a
+// near-swap of light (dark paper #0e1330 stands in for light ink #141a3a). Mirrored in TS
+// by inkW() below; keep the two in lockstep.
 float inkW(float t) {
   float a = dot(uInk, vec3(1.0)) / 3.0;
   float b = dot(uPaper, vec3(1.0)) / 3.0;
@@ -154,13 +158,39 @@ void main() {
   }
   vec3 base = mix(uPaper, mix(uPaper, uRise, 0.9), smoothstep(0.0, 2.6, vH));
   vec3 col = base;
-  // The coral peak keeps its linear weights so the selection still pops in dark.
-  float wMinor = minor * mix(0.28, 0.6, sel);
-  float wMajor = major * 0.85;
-  col = mix(col, mix(uInk, uCoral, sel), mix(inkW(wMinor), wMinor, sel));
-  col = mix(col, mix(uInk, uCoral, sel), mix(inkW(wMajor), wMajor, sel));
-  col = mix(uPaper, col, inkW(fade * uLand * (1.0 - uDim)));
+  // Uniform-derived, so every fragment takes the same branch.
+  if (dot(uInk, vec3(1.0)) <= dot(uPaper, vec3(1.0))) {
+    // Light: dark ink on light paper.
+    col = mix(col, mix(uInk, uCoral, sel), minor * mix(0.28, 0.6, sel));
+    col = mix(col, mix(uInk, uCoral, sel), major * 0.85);
+    col = mix(uPaper, col, fade * uLand * (1.0 - uDim));
+  } else {
+    // Dark: what reaches the screen is weight x reveal, so mirror that product once.
+    // The coral peak keeps its linear weights so the selection still pops.
+    float r = fade * uLand * (1.0 - uDim);
+    float wMinor = minor * mix(0.28, 0.6, sel) * r;
+    float wMajor = major * 0.85 * r;
+    col = mix(uPaper, base, r);
+    col = mix(col, mix(uInk, uCoral, sel), mix(inkW(wMinor), wMinor, sel));
+    col = mix(col, mix(uInk, uCoral, sel), mix(inkW(wMajor), wMajor, sel));
+  }
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }
 `;
+
+const channelMean = (hex: string): number => {
+  const c = new THREE.Color(hex); // ColorManagement converts sRGB hex to linear, as the uniforms are
+  return (c.r + c.g + c.b) / 3;
+};
+
+/** TS port of TERRAIN_FRAG's inkW for tests; same formula and constants as the GLSL. */
+export function inkW(t: number, ink: string, paper: string): number {
+  const a = channelMean(ink);
+  const b = channelMean(paper);
+  if (a <= b) return t;
+  const g = 1 / 2.2;
+  const lightOut = (a + (b - a) * Math.min(Math.max(t, 0), 1)) ** g;
+  const mirrored = a ** g + b ** g - lightOut;
+  return Math.min(Math.max((Math.max(mirrored, 0) ** 2.2 - b) / (a - b), 0), 1);
+}
