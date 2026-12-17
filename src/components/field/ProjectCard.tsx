@@ -1,7 +1,7 @@
 "use client";
 
 import type { Ref } from "react";
-import type { Project } from "@/data/projects";
+import type { Project, ProjectLink as Link } from "@/data/projects";
 
 type Props = {
   project: Project;
@@ -12,6 +12,17 @@ type Props = {
   onNext: () => void;
   onClose: () => void;
 };
+
+/** In-page (#) links scroll normally; anything else opens in a new tab. */
+export function ProjectLink({ link, arrow = false }: { link: Link; arrow?: boolean }) {
+  if (link.url.startsWith("#")) return <a href={link.url}>{link.label}</a>;
+  return (
+    <a href={link.url} target="_blank" rel="noopener noreferrer">
+      {link.label}
+      {arrow && <span aria-hidden="true"> ↗</span>}
+    </a>
+  );
+}
 
 export const CARD_TITLE_ID = "project-card-title";
 
@@ -47,13 +58,7 @@ export default function ProjectCard({ project, index, total, titleRef, onPrev, o
         <ul className="explorer-card-links">
           {links.map((l) => (
             <li key={l.label}>
-              {l.url.startsWith("#") ? (
-                <a href={l.url}>{l.label}</a>
-              ) : (
-                <a href={l.url} target="_blank" rel="noopener noreferrer">
-                  {l.label} <span aria-hidden="true">↗</span>
-                </a>
-              )}
+              <ProjectLink link={l} arrow />
             </li>
           ))}
         </ul>

@@ -5,7 +5,7 @@ import { gsap } from "gsap";
 import { projects } from "@/data/projects";
 import { OVERVIEW_CAM, focusCam } from "@/lib/field/camera";
 import SectionHeading from "@/components/SectionHeading";
-import ProjectCard from "./ProjectCard";
+import ProjectCard, { ProjectLink } from "./ProjectCard";
 import { getFieldHandle, useFieldHandle } from "./fieldStore";
 
 const N = projects.length;
@@ -27,6 +27,8 @@ export default function ProjectExplorer() {
   const selRef = useRef(-1);
   const inViewRef = useRef(false);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [orbitAllowed, setOrbitAllowed] = useState(false);
   // Only our own camera tween: gsap.killTweensOf(cam) would also kill the fall timeline's cam tween.
   const camTween = useRef<gsap.core.Tween | null>(null);
 
@@ -49,7 +51,11 @@ export default function ProjectExplorer() {
 
   const overview = useCallback(
     ({ instant = false, restoreFocus = false }: { instant?: boolean; restoreFocus?: boolean } = {}) => {
-      const wasOpen = selRef.current >= 0;
+      const closing = selRef.current;
+      const wasOpen = closing >= 0;
+      // Focus was inside the card (about to unmount): move it somewhere real even on IO-driven clears.
+      const active = document.activeElement;
+      const focusInCard = !!active?.closest(".explorer-card");
       selRef.current = -1;
       setSel(-1);
       const h = getFieldHandle();
@@ -60,7 +66,11 @@ export default function ProjectExplorer() {
         if (instant || reducedMotion()) Object.assign(h.cam, OVERVIEW_CAM);
         else if (wasOpen) camTween.current = gsap.to(h.cam, { ...OVERVIEW_CAM, duration: 1.1, ease: "expo.out" });
       }
-      if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
+      if (wasOpen && (restoreFocus || focusInCard)) {
+        const t = triggerRef.current;
+        const usable = t && t !== document.body && t.isConnected && t.tabIndex >= 0;
+        (usable ? t : pillRefs.current[closing])?.focus({ preventScroll: true });
+      }
       triggerRef.current = null;
     },
     [],
@@ -101,9 +111,17 @@ export default function ProjectExplorer() {
   }, [overview]);
 
   // Orbit ownership.
+  // No orbit on touch / coarse pointers or narrow windows (ruling 8), tracked live.
   useEffect(() => {
-    handle?.setOrbitEnabled(inView);
-  }, [handle, inView]);
+    const mq = matchMedia("(max-width: 767px), (pointer: coarse)");
+    const sync = () => setOrbitAllowed(!mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
+    handle?.setOrbitEnabled(inView && orbitAllowed);
+  }, [handle, inView, orbitAllowed]);
   useEffect(() => {
     if (!handle) return;
     return () => {
@@ -168,6 +186,9 @@ export default function ProjectExplorer() {
           <button
             key={p.title}
             type="button"
+            ref={(el) => {
+              pillRefs.current[i] = el;
+            }}
             aria-pressed={sel === i}
             className={sel === i ? "on" : undefined}
             onClick={(e) => focus(i, e.currentTarget)}
@@ -219,13 +240,7 @@ export default function ProjectExplorer() {
             <ul>
               {p.links.map((l) => (
                 <li key={l.label}>
-                  {l.url.startsWith("#") ? (
-                    <a href={l.url}>{l.label}</a>
-                  ) : (
-                    <a href={l.url} target="_blank" rel="noopener noreferrer">
-                      {l.label}
-                    </a>
-                  )}
+                  <ProjectLink link={l} />
                 </li>
               ))}
             </ul>
