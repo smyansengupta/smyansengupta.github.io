@@ -6,6 +6,7 @@ export type Role = {
   responsibilities: string[];
 };
 
+/** Professional roles: co-ops and teaching. */
 export const experience: Role[] = [
   {
     title: "Software Engineer Co-op",
@@ -33,6 +34,20 @@ export const experience: Role[] = [
     ],
   },
   {
+    title: "Teaching Assistant – Foundations of Data Science",
+    company: "Khoury College of Computer Sciences",
+    location: "Boston, MA",
+    duration: "September 2024 - April 2025",
+    responsibilities: [
+      "Facilitated 6+ office hours per week, directed project meetings, and proctored labs/exams to assist students with assignments and aid them in understanding data analysis, linear algebra, statistics, and machine learning concepts",
+      "Graded 90+ assignments per week, providing useful feedback"
+    ],
+  },
+];
+
+/** Student organizations and clubs. */
+export const leadership: Role[] = [
+  {
     title: "Director of Technology",
     company: "Northeastern Claude Builder Club",
     location: "Boston, MA",
@@ -50,25 +65,6 @@ export const experience: Role[] = [
     responsibilities: [
       "Grew the software branch 200% and secured 3 clients, facilitating communication between clients and student engineers",
       "Directed two 24-hour hackathons (40+ attendees), coordinating budgeting, sponsorships, and judging across 6+ student organizations and 3 local startups"
-    ],
-  },
-  {
-    title: "Co-Founder and Vice President",
-    company: "MedCS Lab",
-    location: "Boston, MA",
-    duration: "May 2025 - Present",
-    responsibilities: [
-      "MedCS Lab is Northeastern's first student-run interdisciplinary lab at the intersection of computer science, data science, and the life sciences. As undergraduates, we noticed that it's often difficult to find research opportunities. Our mission is to conduct transformative research at this intersection, while making opportunities more accessible to all undergraduate students. Currently operating under the Undergraduate Research Club with two projects soon to launch."
-    ],
-  },
-  {
-    title: "Teaching Assistant – Foundations of Data Science",
-    company: "Khoury College of Computer Sciences",
-    location: "Boston, MA",
-    duration: "September 2024 - April 2025",
-    responsibilities: [
-      "Facilitated 6+ office hours per week, directed project meetings, and proctored labs/exams to assist students with assignments and aid them in understanding data analysis, linear algebra, statistics, and machine learning concepts",
-      "Graded 90+ assignments per week, providing useful feedback"
     ],
   },
 ];
